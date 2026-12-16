@@ -47,6 +47,16 @@ export function newAttempt(exam, candidate, now = Date.now()) {
   };
 }
 
+export async function reserveExam(username) {
+  if (!navigator.locks) return () => {};
+  return new Promise((resolve, reject) => {
+    navigator.locks.request(`toeic-phong-thi:exam:${username}`, { ifAvailable: true }, (lock) => {
+      if (!lock) return resolve(null);
+      return new Promise((release) => resolve(release));
+    }).catch(reject);
+  });
+}
+
 export function beginReading(attempt, exam, at) {
   return { ...attempt, phase: 'reading', deadline: at + exam.readingSeconds * 1000 };
 }

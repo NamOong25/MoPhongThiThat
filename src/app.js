@@ -6,8 +6,8 @@ import { paperExams } from './paper-exam.js';
 import { loadPaperContent } from './paper-content.js';
 import { currentPaperFiles, loadPaperFiles, selectPaperFiles } from './paper-files.js';
 import { renderPaperPdf } from './paper-pdf.js';
-import { advanceTime, beginReading, clockText, finishAttempt, groupAt, newAttempt, readStore, storageAvailable, useUserStore, writeStore } from './session.js';
-import { audioContent, escape, examScreen, historyScreen, home, resultScreen } from './views.js';
+import { advanceTime, beginReading, clockText, finishAttempt, groupAt, newAttempt, readStore, reserveExam, storageAvailable, useUserStore, writeStore } from './session.js';
+import { audioContent, escape, examScreen, home, resultScreen } from './views.js';
 
 const app = document.querySelector('#app');
 const dialog = document.querySelector('#dialog');
@@ -16,9 +16,8 @@ const localReadingTest = ['localhost', '127.0.0.1', '[::1]'].includes(location.h
 let exams = [];
 let errors = [];
 let store = readStore();
-let view = store.active ? 'exam' : 'home';
+let view = 'home';
 let resultId;
-let historyExam;
 let demoSound;
 let player;
 let playerId;
@@ -35,7 +34,7 @@ let accessMessage = '';
 let users = [];
 let selectedUser;
 let userHistory = [];
-let remoteHistory = [];
+let releaseExam;
 let syncing;
 let renderedScene;
 
@@ -65,9 +64,7 @@ function render({ preserveFocus = false } = {}) {
     return;
   }
   const focus = preserveFocus ? document.activeElement : null;
-  const history = store.history.concat(remoteHistory.filter((item) => !store.history.some(({ id }) => id === item.id)))
-    .sort((a, b) => b.endedAt - a.endedAt);
-  const result = history.find(({ id }) => id === resultId);
+  const result = view === 'result' ? store.history.find(({ id }) => id === resultId) : undefined;
   if (view === 'exam' && store.active && activeExam()) {
     const previousQuestion = app.querySelector('.question')?.dataset.question;
     const canPreservePdf = visibleAttempt === store.active.id && visiblePhase === store.active.phase;
@@ -96,12 +93,9 @@ function render({ preserveFocus = false } = {}) {
     const question = app.querySelector('.question');
     if (question && question.dataset.question !== previousQuestion) question.closest('.question-items').classList.add('question-enter');
   } else if (view === 'result' && result) {
-    app.innerHTML = resultScreen(result, onlyMistakes, historyExam?.id, account);
-  } else if (view === 'history') {
-    const filtered = historyExam ? history.filter(({ examId }) => examId === historyExam.id) : history;
-    app.innerHTML = historyScreen(filtered, historyExam, account, accessMessage);
+    app.innerHTML = resultScreen(result, onlyMistakes, account);
   } else {
-    app.innerHTML = home(exams, errors, account);
+    app.innerHTML = home(exams, errors, account, Boolean(store.active));
   }
   revealScene();
   if (!storageAvailable && !app.querySelector('.storage-notice')) {
@@ -113,17 +107,41 @@ function render({ preserveFocus = false } = {}) {
 }
 
 function navigate(page) {
-  if (page !== 'exam') stopPlayer();
-  if (page !== 'history' && page !== 'result') historyExam = undefined;
+  if (page !== 'exam') {
+    if (view === 'exam' && store.active?.id === visibleAttempt) return;
+    releaseRoom();
+    stopPlayer();
+  }
   view = page;
   render();
   window.scrollTo(0, 0);
+}
+
+function warnBeforeLeaving(event) {
+  event.preventDefault();
+  event.returnValue = '';
+}
+
+function releaseRoom() {
+  window.removeEventListener('beforeunload', warnBeforeLeaving);
+  releaseExam?.();
+  releaseExam = undefined;
 }
 
 function tick() {
   if (account?.role !== 'user' || !account.allowed) return;
   const previous = store;
   store = readStore();
+  if (view !== 'exam') {
+    if (store !== previous) render();
+    return;
+  }
+  if (!store.active || store.active.id !== visibleAttempt) {
+    if (dialog.open) dialog.close();
+    resultId = store.history.find(({ id }) => id === visibleAttempt)?.id;
+    navigate(resultId ? 'result' : 'home');
+    return;
+  }
   const exam = activeExam();
   const timed = advanceTime(store, exam, Date.now());
   if (timed !== store) {
@@ -131,10 +149,6 @@ function tick() {
     if (timed.history[0]?.id !== previous.history[0]?.id) syncResults();
   }
   const attempt = store.active;
-  if (view !== 'exam') {
-    if (store !== previous) render();
-    return;
-  }
   if (!attempt) {
     if (dialog.open) dialog.close();
     resultId = store.history.find(({ id }) => id === visibleAttempt)?.id;
@@ -158,6 +172,11 @@ function tick() {
   }
 }
 
+function sendResult(result) {
+  const answers = Object.fromEntries(result.questions.filter(({ selected }) => selected !== null).map(({ id, selected }) => [id, selected]));
+  return accessRequest('finish', { ticket: result.ticket, answers, endedAt: result.endedAt, reason: result.reason });
+}
+
 function syncResults() {
   if (syncing) return syncing;
   const owner = account?.username;
@@ -166,8 +185,7 @@ function syncResults() {
   syncing = (async () => {
     for (const result of pending) {
       if (account?.username !== owner) break;
-      const answers = Object.fromEntries(result.questions.filter(({ selected }) => selected !== null).map(({ id, selected }) => [id, selected]));
-      await accessRequest('finish', { ticket: result.ticket, answers, endedAt: result.endedAt, reason: result.reason });
+      await sendResult(result);
       if (account?.username !== owner) break;
       const current = readStore();
       store = writeStore({ ...current, history: current.history.map((record) => {
@@ -182,39 +200,43 @@ function syncResults() {
   return syncing;
 }
 
-async function refreshHistory() {
-  const owner = account?.username;
-  await syncResults();
-  try {
-    const { history } = await accessRequest('history');
-    if (account?.username !== owner) return;
-    remoteHistory = history.map((result) => {
-      const exam = exams.find(({ id }) => id === result.examId);
-      const questions = new Map(exam?.listeningQuestions.concat(exam.readingQuestions).map((question) => [question.id, question]));
-      return { ...result, questions: result.questions.map((question) => ({ ...questions.get(question.id), ...question })) };
-    });
-  } catch (error) {
-    if (account?.username === owner) accessMessage ||= error.message;
-  }
-  if (account?.username === owner && view === 'history') render();
+function closeInterruptedAttempt() {
+  const exam = activeExam();
+  if (!exam) return;
+  const id = store.active.id;
+  const now = Date.now();
+  const timed = advanceTime(store, exam, now);
+  store = writeStore(timed.active ? finishAttempt(timed, exam, now, 'interrupted') : timed);
+  return store.history.find((result) => result.id === id);
 }
 
-function applyAccount(next) {
+async function applyAccount(next) {
   if (dialog.open) dialog.close();
+  releaseRoom();
   stopPlayer();
   account = next;
   accessMessage = '';
   users = [];
   selectedUser = undefined;
   userHistory = [];
-  remoteHistory = [];
-  historyExam = undefined;
   resultId = undefined;
   store = useUserStore(account?.role === 'user' ? account.username : undefined);
-  view = store.active && activeExam() ? 'exam' : 'home';
+  view = 'home';
   readingReview = false;
+  onlyMistakes = false;
+  if (account?.role === 'user' && account.allowed && store.active) {
+    const release = await reserveExam(account.username);
+    try {
+      store = readStore();
+      if (release && store.active) {
+        resultId = closeInterruptedAttempt()?.id;
+        if (resultId) view = 'result';
+      }
+    } finally {
+      release?.();
+    }
+  }
   render();
-  tick();
   if (account?.role === 'user') syncResults();
 }
 
@@ -243,7 +265,7 @@ function playListening() {
   const exam = activeExam();
   if (!exam || attempt.phase !== 'listening') return;
   const source = exam.localMedia ? currentPaperFiles(exam)?.audio : exam.audio;
-  if (!source) return showPaperSelection();
+  if (!source) return updateAudioStatus('error');
   if (!player || playerId !== attempt.id || audioStatus === 'error') {
     stopPlayer();
     const audio = new Audio();
@@ -315,98 +337,64 @@ function stopSample() {
 dialog.addEventListener('close', stopSample);
 dialog.addEventListener('submit', async (event) => {
   const form = event.target;
-  if (form.id !== 'start-form' && form.id !== 'paper-restore-form') return;
+  if (form.id !== 'start-form') return;
   event.preventDefault();
-  if (account?.role !== 'user' || !account.allowed) return;
+  if (account?.role !== 'user' || !account.allowed || view !== 'home') return;
   const exam = exams.find(({ id }) => id === selectedExam);
   if (!exam) return;
-  const fields = new FormData(form);
-  if (exam.localMedia && !currentPaperFiles(exam)) {
-    const status = form.querySelector('.file-message');
-    const submit = form.querySelector('[type="submit"]');
-    submit.disabled = true;
-    status.textContent = 'Đang kiểm tra hai tệp…';
-    try {
-      await selectPaperFiles(exam, fields);
-    } catch (error) {
-      status.textContent = error.message;
-      submit.disabled = false;
-      return;
-    }
-    if (!dialog.open || !form.isConnected) return;
-  }
-  store = readStore();
-  if (form.id === 'paper-restore-form') {
-    dialog.close();
-    if (store.active?.examId === exam.id) {
-      navigate('exam');
-      if (store.active.phase === 'listening') playListening();
-    }
-    return;
-  }
-  if (store.active && store.active.id !== form.dataset.activeAttempt) {
-    await prepare(exam.id);
-    return;
-  }
-  const previousExam = activeExam();
-  if (store.active && !previousExam) {
-    openDialog('Chưa thể bắt đầu bài mới', '<p>Đề của bài đang làm chưa tải được. Bài đang làm vẫn được lưu trên trình duyệt này.</p><div class="dialog-actions"><button class="button secondary" data-action="close">Đóng</button></div>');
-    return;
-  }
   const owner = account.username;
   const submitButton = form.querySelector('[type="submit"]');
+  if (submitButton.disabled) return;
   const status = form.querySelector('.start-status');
   submitButton.disabled = true;
-  let issued;
+  let release;
   try {
-    issued = await accessRequest('start', { examId: exam.id });
+    if (exam.localMedia && !currentPaperFiles(exam)) {
+      status.textContent = 'Đang kiểm tra hai tệp…';
+      await selectPaperFiles(exam, new FormData(form));
+    }
+    if (!dialog.open || !form.isConnected || account?.username !== owner) return;
+    release = await reserveExam(owner);
+    store = readStore();
+    if (!release || store.active) throw new Error('Hãy nộp bài đang làm trước khi bắt đầu lượt mới.');
+    status.textContent = 'Đang mở phòng thi…';
+    const issued = await accessRequest('start', { examId: exam.id });
+    if (!dialog.open || !form.isConnected || account?.username !== owner) return;
+    store = readStore();
+    if (store.active) throw new Error('Hãy nộp bài đang làm trước khi bắt đầu lượt mới.');
+    const next = newAttempt(exam, owner, issued.startedAt);
+    store = writeStore({ ...store, active: { ...next, id: issued.id, ticket: issued.ticket } });
+    releaseExam = release;
+    release = undefined;
+    window.addEventListener('beforeunload', warnBeforeLeaving);
+    stopSample();
+    dialog.close();
+    readingReview = false;
+    navigate('exam');
+    playListening();
   } catch (error) {
     status.textContent = error.message;
+  } finally {
+    release?.();
     submitButton.disabled = false;
-    return;
   }
-  if (!dialog.open || !form.isConnected || account?.username !== owner) return;
-  store = readStore();
-  if (store.active && store.active.id !== form.dataset.activeAttempt) {
-    await prepare(exam.id);
-    return;
-  }
-  const timed = advanceTime(store, previousExam, issued.startedAt);
-  const saved = timed.active ? finishAttempt(timed, previousExam, issued.startedAt, 'restarted') : timed;
-  const next = newAttempt(exam, owner, issued.startedAt);
-  store = writeStore({ ...saved, active: { ...next, id: issued.id, ticket: issued.ticket } });
-  syncResults();
-  stopSample();
-  dialog.close();
-  readingReview = false;
-  navigate('exam');
-  playListening();
 });
 
-const paperInputs = (exam) => `<div class="paper-file-fields"><label for="paper-pdf">${escape(exam.media.document.name)}</label><input type="file" id="paper-pdf" name="document" accept="application/pdf,.pdf" required><label for="paper-mp3">${escape(exam.media.audio.name)}</label><input type="file" id="paper-mp3" name="audio" accept="audio/mpeg,.mp3" required><p class="file-message" role="status"></p></div>`;
-
-function showPaperSelection() {
-  const exam = activeExam();
-  if (!exam?.localMedia) return;
-  selectedExam = exam.id;
-  openDialog(`Mở tệp của ${escape(exam.title)}`, `<p>Chọn PDF và MP3 gốc để tiếp tục bài đang làm. Tệp được đọc trên trình duyệt này.</p><form id="paper-restore-form">${paperInputs(exam)}<div class="dialog-actions"><button class="button primary" type="submit">Tiếp tục bài thi</button></div></form>`);
-}
+const paperInputs = (exam) => `<div class="paper-file-fields"><label for="paper-pdf">${escape(exam.media.document.name)}</label><input type="file" id="paper-pdf" name="document" accept="application/pdf,.pdf" required><label for="paper-mp3">${escape(exam.media.audio.name)}</label><input type="file" id="paper-mp3" name="audio" accept="audio/mpeg,.mp3" required></div>`;
 
 async function prepare(id) {
+  if (view !== 'home' || readStore().active) return;
   const exam = exams.find((item) => item.id === id);
   if (!exam) return;
   selectedExam = id;
   if (exam.localMedia && !currentPaperFiles(exam)) {
     await loadPaperFiles(exam);
-    if (selectedExam !== id || view !== 'home') return;
+    if (selectedExam !== id || view !== 'home' || readStore().active) return;
   }
-  const unfinished = readStore().active;
-  const notice = unfinished ? `<p class="notice">Khi bắt đầu lượt mới, bài đang làm (${escape(unfinished.title)}) sẽ được lưu vào lịch sử dưới dạng bài dở.</p>` : '';
-  const resume = unfinished ? '<button class="button secondary" type="button" data-action="resume">Làm tiếp bài dở</button>' : '';
   const duration = exam.localMedia ? `Listening ${clockText(exam.listeningSeconds)} · Reading ${exam.readingSeconds / 60} phút.` : exam.mode === 'demo' ? `Listening khoảng ${Math.ceil(exam.listeningSeconds / 60)} phút · Reading ${exam.readingSeconds / 60} phút.` : 'Listening 45 phút · Reading 75 phút.';
   openDialog('Chuẩn bị vào thi', `<p><strong>${escape(exam.title)}</strong><br>${duration}</p>
-    ${soundBlock}<p>Audio phát một lượt. Đồng hồ bắt đầu chạy ngay khi vào thi và tiếp tục khi bạn rời trang.</p>
-    ${notice}<form id="start-form" data-active-attempt="${escape(unfinished?.id)}">${exam.localMedia && !currentPaperFiles(exam) ? `<p>Chọn hai tệp gốc để làm bài trên trình duyệt này.</p>${paperInputs(exam)}` : ''}<p class="start-status access-message" role="status"></p><div class="dialog-actions"><button class="button secondary" type="button" data-action="close">Quay lại</button>${resume}<button class="button primary" type="submit">${unfinished ? 'Lưu và bắt đầu lượt mới' : 'Bắt đầu Listening'} ${icon('arrow', 17)}</button></div></form>`);
+    ${soundBlock}<p>Audio phát một lượt. Hãy nộp bài trước khi rời phòng thi. Nếu tải lại hoặc đóng trang, bài sẽ được chốt theo các câu đã trả lời.</p>
+    <form id="start-form">${exam.localMedia && !currentPaperFiles(exam) ? `<p>Chọn hai tệp gốc để làm bài trên trình duyệt này.</p>${paperInputs(exam)}` : ''}<p class="start-status access-message" role="status"></p><div class="dialog-actions"><button class="button secondary" type="button" data-action="close">Quay lại</button><button class="button primary" type="submit">Bắt đầu Listening ${icon('arrow', 17)}</button></div></form>`);
 }
 
 function submit() {
@@ -424,7 +412,7 @@ function showSubmitDialog() {
   const exam = activeExam();
   if (!exam) return;
   const unanswered = exam.listeningQuestions.concat(exam.readingQuestions).filter(({ id }) => store.active.answers[id] === undefined).length;
-  openDialog('Nộp bài thi', `<p>${unanswered ? `Bạn còn ${unanswered} câu bỏ trống.` : 'Bạn đã trả lời tất cả câu hỏi.'} Kết quả sẽ được lưu vào lịch sử.</p><div class="dialog-actions"><button class="button secondary" data-action="close">Làm tiếp</button><button class="button primary" data-action="submit">Xác nhận nộp bài</button></div>`);
+  openDialog('Nộp bài thi', `<p>${unanswered ? `Bạn còn ${unanswered} câu bỏ trống.` : 'Bạn đã trả lời tất cả câu hỏi.'} Xác nhận để kết thúc bài thi và xem kết quả.</p><div class="dialog-actions"><button class="button secondary" data-action="close">Hủy</button><button class="button primary" data-action="submit">Xác nhận nộp bài</button></div>`);
 }
 
 function jump(id) {
@@ -443,6 +431,7 @@ async function action(event) {
   const target = event.target.closest('button[data-action]');
   if (!target || target.disabled) return;
   const { action, id } = target.dataset;
+  if (action === 'logout' && view === 'exam' && store.active) return;
   if (action === 'switch-login') {
     adminLogin = !adminLogin;
     accessMessage = '';
@@ -456,7 +445,7 @@ async function action(event) {
         await syncResults();
         await accessRequest('logout');
         adminLogin = false;
-        applyAccount(null);
+        await applyAccount(null);
       } else if (account?.role === 'admin') {
         if (action === 'access-history') {
           ({ history: userHistory } = await accessRequest('user-history', { username: id }));
@@ -469,10 +458,10 @@ async function action(event) {
         if (action === 'access-history') document.querySelector('#admin-history')?.scrollIntoView({ block: 'nearest' });
       } else if (action === 'refresh-access') {
         const status = await accessRequest('status');
-        applyAccount(status.account);
+        await applyAccount(status.account);
       }
     } catch (error) {
-      if (error.status === 401) applyAccount(null);
+      if (error.status === 401) await applyAccount(null);
       accessMessage = error.message;
       render();
     } finally {
@@ -484,30 +473,10 @@ async function action(event) {
   tick();
   switch (action) {
     case 'home': navigate('home'); break;
-    case 'history':
-      accessMessage = '';
-      historyExam = exams.find((exam) => exam.id === id);
-      navigate('history');
-      await refreshHistory();
-      break;
     case 'prepare': await prepare(id); break;
     case 'close': dialog.close(); break;
     case 'sound': openDialog('Kiểm tra âm thanh', `<p>Đeo tai nghe và phát thử để điều chỉnh âm lượng trước khi vào thi.</p>${soundBlock}`); break;
     case 'play-sample': trySound(); break;
-    case 'resume': {
-      if (!store.active || !activeExam()) break;
-      if (activeExam().localMedia && !currentPaperFiles(activeExam())) {
-        const attemptId = store.active.id;
-        await loadPaperFiles(activeExam());
-        tick();
-        if (store.active?.id !== attemptId) break;
-      }
-      if (dialog.open) dialog.close();
-      navigate('exam');
-      if (activeExam().localMedia && !currentPaperFiles(activeExam())) { showPaperSelection(); break; }
-      if (store.active.phase === 'listening') playListening();
-      break;
-    }
     case 'resume-audio': if (view === 'exam') playListening(); break;
     case 'test-reading': {
       const exam = activeExam();
@@ -517,11 +486,6 @@ async function action(event) {
       }
       break;
     }
-    case 'choose-paper': if (view === 'exam') showPaperSelection(); break;
-    case 'leave':
-      if (view === 'exam') openDialog('Rời phòng thi', '<p>Đồng hồ vẫn chạy khi bạn rời phòng. Bạn có thể quay lại làm tiếp hoặc nộp bài để lưu kết quả hiện tại.</p><div class="dialog-actions"><button class="button secondary" data-action="confirm-submit">Nộp bài</button><button class="button primary" data-action="leave-home">Về danh sách</button></div>');
-      break;
-    case 'leave-home': dialog.close(); navigate('home'); break;
     case 'confirm-submit': if (view === 'exam') showSubmitDialog(); break;
     case 'submit': if (view === 'exam') submit(); break;
     case 'jump': jump(Number(id)); break;
@@ -539,7 +503,6 @@ async function action(event) {
       render({ preserveFocus: true });
       break;
     }
-    case 'result': resultId = id; onlyMistakes = false; navigate('result'); break;
   }
 }
 
@@ -556,7 +519,7 @@ app.addEventListener('submit', async (event) => {
     if (form.id === 'access-form') {
       const admin = form.dataset.admin === 'true';
       const status = await accessRequest(admin ? 'admin-login' : 'login', { username, ...(admin ? { password: fields.get('password') } : {}) });
-      applyAccount(status.account);
+      await applyAccount(status.account);
       if (account.role === 'admin') {
         ({ users } = await accessRequest('users'));
         render();
@@ -616,7 +579,7 @@ try {
 }
 try {
   const { account: current } = await accessRequest('status');
-  applyAccount(current);
+  await applyAccount(current);
   if (account?.role === 'admin') {
     ({ users } = await accessRequest('users'));
     render();
@@ -632,3 +595,19 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden) syncResults();
 });
 window.addEventListener('online', syncResults);
+window.addEventListener('pagehide', () => {
+  if (view !== 'exam') return;
+  store = readStore();
+  if (!store.active || store.active.id !== visibleAttempt) return;
+  const result = closeInterruptedAttempt();
+  releaseRoom();
+  if (result?.ticket) sendResult(result).catch(() => {
+    // The unsynced result remains queued in browser storage.
+  });
+});
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) {
+    tick();
+    syncResults();
+  }
+});

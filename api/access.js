@@ -189,7 +189,7 @@ async function dispatch(body, request, response, secret, data) {
       if (Number.isInteger(value) && value >= 0 && value < options.length) answers[id] = value;
     }
     const endedAt = Number.isFinite(body.endedAt) ? Math.min(Date.now(), Math.max(ticket.startedAt, body.endedAt)) : Date.now();
-    const reason = ['submitted', 'timeout', 'restarted'].includes(body.reason) ? body.reason : 'submitted';
+    const reason = ['submitted', 'timeout', 'restarted', 'interrupted'].includes(body.reason) ? body.reason : 'submitted';
     const active = { id: ticket.id, examId: exam.id, title: exam.title, candidate: session.username, startedAt: ticket.startedAt, answers };
     const [result] = finishAttempt({ active, history: [] }, exam, endedAt, reason).history;
     result.questions = result.questions.map(({ id, part, correct, selected }) => ({ id, part, correct, selected }));

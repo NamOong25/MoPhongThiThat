@@ -50,6 +50,7 @@ export function waitingScreen(account, message) {
 
 const date = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'medium', timeStyle: 'short' });
 const accessLabels = { allowed: 'Được làm bài', pending: 'Chờ duyệt', blocked: 'Đã chặn' };
+const resultLabels = { restarted: 'Bài dở', timeout: 'Hết giờ', interrupted: 'Tự nộp khi rời trang' };
 
 export function adminScreen({ users, selected, history, message }) {
   return `<main class="container subpage admin-page" data-scene="admin">
@@ -68,7 +69,7 @@ export function adminScreen({ users, selected, history, message }) {
     </section>
     ${selected ? `<section class="panel admin-panel" id="admin-history"><h2>Lịch sử của ${escape(selected)}</h2>
       ${history.length ? `<div class="table-scroll"><table><thead><tr><th>Đề thi</th><th>Thời điểm lưu</th><th>Listening</th><th>Reading</th><th>Trạng thái</th></tr></thead><tbody>
-        ${history.map((result) => `<tr><td><strong>${escape(result.title)}</strong></td><td>${date.format(result.endedAt)}</td><td>${result.listening.correct}/${result.listening.total}</td><td>${result.reading.correct}/${result.reading.total}</td><td>${result.reason === 'restarted' ? 'Bài dở' : result.reason === 'timeout' ? 'Hết giờ' : 'Đã nộp'}</td></tr>`).join('')}
+        ${history.map((result) => `<tr><td><strong>${escape(result.title)}</strong></td><td>${date.format(result.endedAt)}</td><td>${result.listening.correct}/${result.listening.total}</td><td>${result.reading.correct}/${result.reading.total}</td><td>${resultLabels[result.reason] ?? 'Đã nộp'}</td></tr>`).join('')}
       </tbody></table></div>` : '<p>Username này chưa có bài làm đã lưu.</p>'}</section>` : ''}
   </main>`;
 }

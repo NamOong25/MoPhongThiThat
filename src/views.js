@@ -11,9 +11,8 @@ const dateFormat = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'medium', timeS
 const brand = (button = true) => `<${button ? 'button class="brand" data-action="home"' : 'div class="brand"'}><span class="brand-icon">${icon('logo', 22)}</span><span>TOEIC <span class="brand-subtitle">Phòng thi</span></span></${button ? 'button' : 'div'}>`;
 const button = (text, action, variant = 'primary', symbol = '', id) => `<button type="button" class="button ${variant}" data-action="${action}"${id ? ` data-id="${escape(id)}"` : ''}>${symbol ? icon(symbol, 17) : ''}${text}</button>`;
 
-export function header(view, account) {
+function header(account) {
   return `<header class="topbar"><div class="header-inner">${brand()}
-    <nav aria-label="Điều hướng">${['home', 'history'].map((page) => `<button class="nav-tab ${view === page ? 'active' : ''}" ${view === page ? 'aria-current="page"' : ''} data-action="${page}">${icon(page === 'home' ? 'grid' : 'history', 17)}<span>${page === 'home' ? 'Đề thi' : 'Lịch sử'}</span></button>`).join('')}</nav>
     <div class="account-actions">${button('Kiểm tra âm thanh', 'sound', 'secondary sound-button', 'headphones')}
       ${account ? button('Đăng xuất', 'logout', 'secondary compact', 'logout') : ''}
     </div>
@@ -49,23 +48,23 @@ function standardCard() {
   return `<aside class="panel standard"><div class="standard-title">${icon('chart', 21)}<h3>Cấu trúc bài thi</h3></div><ol>${rows}</ol><div class="standard-total"><span>Tổng thời gian làm bài</span><strong>120 phút</strong></div></aside>`;
 }
 
-function examCard(exam) {
+function examCard(exam, unavailable) {
   const demo = exam.mode === 'demo';
   return `<article class="panel exam-card" data-spotlight><span class="exam-card-icon ${demo ? '' : 'full-icon'}">${icon(demo ? 'file' : 'papers', 25)}</span>
     <div class="exam-card-body"><div class="card-title"><h3>${escape(exam.title)}</h3><span class="tag ${demo ? 'tag-demo' : ''}">${demo ? 'Đề mẫu' : 'Đủ 200 câu'}</span></div>
     <p>${exam.localMedia ? `${exam.paper ? 'Đề PDF' : 'Đề văn bản và hình ảnh'}, audio gốc và chấm điểm hai kỹ năng.` : demo ? 'Thử đủ 7 Part với câu hỏi mẫu và audio nghe.' : 'Bài thi Listening &amp; Reading với thời lượng đầy đủ.'}</p>
     <div class="card-meta"><span>${icon('file', 15)}${exam.listeningQuestions.length + exam.readingQuestions.length} câu</span><span>${icon('clock', 15)}${demo || exam.localMedia ? `Khoảng ${Math.ceil((exam.listeningSeconds + exam.readingSeconds) / 60)} phút` : '120 phút'}</span></div></div>
     <div class="exam-card-actions">
-      ${button('Lịch sử làm trước đó', 'history', 'secondary', 'history', exam.id)}
-      ${button('Bắt đầu làm', 'prepare', 'primary', 'play', exam.id)}
+      <button type="button" class="button primary" data-action="prepare" data-id="${escape(exam.id)}" ${unavailable ? 'disabled' : ''}>${icon('play', 17)}Bắt đầu làm</button>
     </div></article>`;
 }
 
-export function home(exams, errors, account) {
-  return `${header('home', account)}<main class="container home" data-scene="home">${hero()}<section id="exams" class="exam-list" aria-labelledby="exam-list-title">
+export function home(exams, errors, account, unfinished) {
+  return `${header(account)}<main class="container home" data-scene="home">${hero()}<section id="exams" class="exam-list" aria-labelledby="exam-list-title">
     <div class="section-heading"><h2 id="exam-list-title">Danh sách đề thi</h2><p>Chọn một đề để bắt đầu làm bài.</p></div>
     <div class="home-columns"><div class="cards">${errors.map((error) => `<p class="notice">${escape(error)}</p>`).join('')}
-    ${exams.map(examCard).join('')}
+    ${unfinished ? '<p class="notice" role="status">Bạn có bài thi chưa nộp. Hãy nộp bài trong tab đang làm, hoặc tải lại trang này nếu tab đó đã đóng.</p>' : ''}
+    ${exams.map((exam) => examCard(exam, unfinished)).join('')}
     ${exams.some(({ mode }) => mode === 'full') ? '' : `<article class="panel exam-card upcoming"><span class="exam-card-icon full-icon">${icon('lock', 22)}</span><div class="exam-card-body"><div class="card-title"><h3>Đề thi đầy đủ</h3></div><p>Chờ bổ sung đề thi và audio Listening.</p><div class="card-meta"><span>${icon('file', 15)}200 câu</span><span>${icon('clock', 15)}120 phút</span></div></div><span class="tag">Chưa có đề</span></article>`}
     </div>${standardCard()}</div>
   </section></main><footer class="container footer"><span>TOEIC Phòng thi</span><span>Luyện thi Listening &amp; Reading</span></footer>`;
@@ -92,7 +91,7 @@ export function examScreen({ exam, attempt, group, seconds, audioStatus, reading
   const questionPanel = `<section class="panel question-panel" aria-label="${exam.paper ? 'Phiếu trả lời' : 'Nội dung câu hỏi'}">
         ${group ? `<div class="question-head"><span class="tag tag-demo">Part ${group.part}</span><h1>${parts[group.part].title}</h1>${listening ? '' : `<button class="button secondary mark ${attempt.marked[question.id] ? 'marked' : ''}" data-action="mark" data-id="${question.id}" aria-pressed="${Boolean(attempt.marked[question.id])}">${icon('flag', 16)}${attempt.marked[question.id] ? 'Đã đánh dấu' : 'Đánh dấu'}</button>`}</div>${questionBody(group, displayed, attempt, exam.paper)}${footer}` : `<div class="test-intro"><span class="section-icon listening">${icon('headphones', 25)}</span><h1>Listening</h1><p>Câu hỏi sẽ xuất hiện theo bản ghi âm.</p></div>`}
       </section>`;
-  return `<header class="topbar exam-top"><div class="header-inner">${brand(false)}<span class="exam-name">${escape(exam.title)} · ${escape(attempt.candidate)}</span>${button('Về danh sách', 'leave', 'secondary leave', 'left')}</div></header>
+  return `<header class="topbar exam-top"><div class="header-inner">${brand(false)}<span class="exam-name">${escape(exam.title)} · ${escape(attempt.candidate)}</span>${button('Nộp bài', 'confirm-submit', 'primary compact exam-submit', 'check')}</div></header>
     <main class="container live-exam ${exam.paper ? 'live-paper' : exam.localMedia ? 'live-native' : ''}" data-scene="exam">
       <div class="exam-stage panel"><div class="stages"><div class="stage ${listening ? 'stage-active' : 'stage-done'}">${icon(listening ? 'headphones' : 'check', 19)}<span>Listening</span></div><div class="stage ${listening ? '' : 'stage-active'}">${icon('book', 19)}<span>Reading</span></div></div>
       <div class="time ${seconds <= 60 ? 'time-low' : ''}" id="timer" role="timer">${icon('clock', 19)}<strong>${clockText(seconds)}</strong></div></div>
@@ -102,7 +101,7 @@ export function examScreen({ exam, attempt, group, seconds, audioStatus, reading
       <div class="progress" role="progressbar" aria-label="Số câu đã trả lời" aria-valuenow="${count}" aria-valuemax="${sectionQuestions.length}"><div style="width:${count / sectionQuestions.length * 100}%"></div></div>
       ${navigable ? `${listening ? `<p class="navigator-note paper-note">${icon('headphones', 15)} Chọn số câu theo audio đang nghe.</p>` : `<label class="review-filter"><input type="checkbox" data-action="toggle-review" ${readingReview ? 'checked' : ''}> Chỉ hiện câu trống hoặc đánh dấu (${sectionQuestions.length - count + sectionQuestions.filter(({ id }) => attempt.answers[id] !== undefined && attempt.marked[id]).length})</label>`}
       <div class="question-grid">${sectionQuestions.filter(({ id }) => !readingReview || attempt.answers[id] === undefined || attempt.marked[id]).map(({ id }) => `<button type="button" class="q-number ${attempt.answers[id] !== undefined ? 'answered' : ''} ${attempt.marked[id] ? 'flagged' : ''} ${displayed.some((item) => item.id === id) ? 'current' : ''}" data-action="jump" data-id="${id}" aria-label="Câu ${id}${attempt.answers[id] !== undefined ? ', đã trả lời' : ', chưa trả lời'}${attempt.marked[id] ? ', đã đánh dấu' : ''}" ${id === displayed[0]?.id ? 'aria-current="true"' : ''}>${id}</button>`).join('') || '<p>Đã trả lời hết các câu.</p>'}</div>
-      <div class="nav-legend"><span><i class="legend-answer"></i>Đã trả lời</span>${listening ? '' : `<span><i class="legend-flag"></i>Đánh dấu (${flagged})</span>`}</div>${listening ? '' : button('Nộp bài', 'confirm-submit', 'primary submit-button', 'check')}` : `<div class="listening-parts">${Object.keys(parts).slice(0, 4).map((part) => `<div class="${group?.part === Number(part) ? 'part-active' : ''}"><span>Part ${part}</span><span>${parts[part].vietnamese}</span></div>`).join('')}</div><p class="navigator-note">${icon('lock', 15)} Câu hỏi tự chuyển theo audio.</p>`}
+      <div class="nav-legend"><span><i class="legend-answer"></i>Đã trả lời</span>${listening ? '' : `<span><i class="legend-flag"></i>Đánh dấu (${flagged})</span>`}</div>` : `<div class="listening-parts">${Object.keys(parts).slice(0, 4).map((part) => `<div class="${group?.part === Number(part) ? 'part-active' : ''}"><span>Part ${part}</span><span>${parts[part].vietnamese}</span></div>`).join('')}</div><p class="navigator-note">${icon('lock', 15)} Câu hỏi tự chuyển theo audio.</p>`}
       </aside>${exam.paper ? '</div>' : ''}</div></main>`;
 }
 
@@ -110,7 +109,7 @@ function paperDocument(group, documentUrl) {
   const page = group?.page ?? 1;
   const src = documentUrl ? `${escape(documentUrl)}#page=${page}&view=FitH` : '';
   const pages = Array.from({ length: group?.pageCount ?? 1 }, (_, offset) => page + offset);
-  return `<section class="panel paper-document" data-file="${escape(documentUrl)}" data-page="${page}" aria-label="Đề thi PDF"><div class="paper-heading"><h2>Đề thi PDF</h2>${src ? `<span class="tag">Trang ${page}</span><a class="button secondary compact" href="${src}" target="_blank" rel="noopener">Mở PDF</a>` : button('Chọn tệp đề thi', 'choose-paper', 'secondary compact', 'file')}</div>
+  return `<section class="panel paper-document" data-file="${escape(documentUrl)}" data-page="${page}" aria-label="Đề thi PDF"><div class="paper-heading"><h2>Đề thi PDF</h2>${src ? `<span class="tag">Trang ${page}</span><a class="button secondary compact" href="${src}" target="_blank" rel="noopener">Mở PDF</a>` : ''}</div>
     ${src ? `<div class="paper-pages"><p class="paper-status" role="status">Đang mở trang đề…</p>${pages.map((number) => `<canvas hidden role="img" aria-label="Đề thi, trang ${number}" data-pdf-page="${number}"></canvas>`).join('')}<iframe hidden class="paper-frame" data-src="${src}&toolbar=0&navpanes=0" title="Đề thi, trang ${page}"></iframe></div>` : '<p class="paper-missing">Chọn hai tệp gốc để mở đề và phát audio.</p>'}</section>`;
 }
 
@@ -144,20 +143,11 @@ const overview = (result) => {
   return { correct: listening.correct + reading.correct, total: listening.total + reading.total, blank: listening.total + reading.total - listening.answered - reading.answered };
 };
 
-export function historyScreen(history, exam, account, message) {
-  return `${header('history', account)}<main class="container subpage" data-scene="history"><div class="section-heading"><h1>Lịch sử làm bài</h1><p>${exam ? escape(exam.title) : `Các lượt thi của ${escape(account?.username)}.`}</p></div>
-    ${message ? `<p class="notice" role="status">${escape(message)}</p>` : ''}
-    ${history.length ? `<section class="panel table-panel"><div class="table-scroll"><table><thead><tr><th>Đề thi</th><th>Người làm bài</th><th>Thời điểm lưu</th><th>Số câu đúng</th><th></th></tr></thead><tbody>${history.map((result) => {
-      const summary = overview(result);
-      return `<tr><td><strong>${escape(result.title)}</strong>${result.reason === 'restarted' ? ' <span class="tag">Bài dở</span>' : ''}</td><td>${escape(result.candidate)}</td><td>${dateFormat.format(result.endedAt)}</td><td><strong>${summary.correct}/${summary.total}</strong></td><td><button class="button secondary compact" data-action="result" data-id="${escape(result.id)}">Xem bài ${icon('chevron', 15)}</button></td></tr>`;
-    }).join('')}</tbody></table></div></section>` : `<section class="panel empty-state"><span class="exam-card-icon">${icon('history', 27)}</span><h2>Chưa có bài làm đã lưu</h2><p>Kết quả sẽ xuất hiện ở đây sau khi bạn hoàn thành bài thi.</p>${button('Chọn đề thi', 'home', 'primary', 'grid')}</section>`}</main>`;
-}
-
-export function resultScreen(result, onlyMistakes, historyExamId, account) {
+export function resultScreen(result, onlyMistakes, account) {
   const summary = overview(result);
   const questions = result.questions.filter(({ selected, correct }) => !onlyMistakes || selected !== correct);
-  const status = result.reason === 'timeout' ? ' · Tự nộp khi hết giờ' : result.reason === 'restarted' ? ' · Bài dở lưu khi bắt đầu lượt mới' : '';
-  return `${header('history', account)}<main class="container subpage" data-scene="result">${button('Lịch sử làm bài', 'history', 'secondary compact', 'left', historyExamId)}
+  const status = result.reason === 'timeout' ? ' · Tự nộp khi hết giờ' : result.reason === 'interrupted' ? ' · Tự nộp khi rời trang' : '';
+  return `${header(account)}<main class="container subpage" data-scene="result">${button('Về danh sách đề thi', 'home', 'secondary compact', 'left')}
     <div class="section-heading result-heading"><h1>Kết quả làm bài</h1><p>${escape(result.title)} · ${escape(result.candidate)} · ${dateFormat.format(result.endedAt)}${status}</p></div>
     <div class="result-summary"><div class="panel result-stat score-total"><span><i class="result-icon">${icon('target', 18)}</i>Số câu đúng</span><strong>${summary.correct}<small>/${summary.total}</small></strong><span>${summary.blank} câu bỏ trống</span></div>${['listening', 'reading'].map((key) => `<div class="panel result-stat score-${key}"><span><i class="result-icon">${icon(key === 'listening' ? 'headphones' : 'book', 18)}</i>${sections[key].name}</span><strong>${result[key].correct}<small>/${result[key].total}</small></strong><span>${result[key].answered} câu đã trả lời</span></div>`).join('')}</div>
     <section class="panel result-detail"><div class="result-detail-head"><h2>Chi tiết đáp án</h2><label class="review-filter"><input type="checkbox" data-action="toggle-mistakes" ${onlyMistakes ? 'checked' : ''}> Chỉ hiện câu sai hoặc bỏ trống</label></div><div class="table-scroll"><table><thead><tr><th>Câu</th><th>Nội dung</th><th>Bạn chọn</th><th>Đáp án</th><th>Kết quả</th></tr></thead>
