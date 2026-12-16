@@ -1,0 +1,8 @@
+dist/
+node_modules/
+*.log
+.local-exam-files.json
+.local-exam-content/
+.local-exam-content-test-*/
+.env.local
+.local-accounts.json*

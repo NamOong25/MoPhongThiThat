@@ -1,0 +1,26 @@
+const paths = {
+  logo: '<path class="icon-tint" d="M4 6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3Z"/><path d="M7.5 14h2l1.4-4.5 2.3 7 1.5-4.5h2"/><path class="icon-accent" d="M8 6.5h4"/>',
+  grid: '<rect class="icon-tint" x="3" y="3" width="8" height="8" rx="2"/><rect x="14" y="3" width="7" height="8" rx="2"/><rect x="3" y="14" width="8" height="7" rx="2"/><rect class="icon-tint" x="14" y="14" width="7" height="7" rx="2"/>',
+  history: '<circle class="icon-wash" cx="12" cy="12" r="8.5"/><path d="M3.5 10a8.7 8.7 0 1 1 1.9 7.9M3.5 5.5V10H8m4-2v4l3 1.8"/>',
+  headphones: '<path d="M3.5 15v-3.5a8.5 8.5 0 0 1 17 0V15m-14-5.5v-.2a5.5 5.5 0 0 1 11 0v.2"/><rect class="icon-tint" x="3.5" y="12.5" width="4.5" height="7.5" rx="2"/><rect class="icon-tint" x="16" y="12.5" width="4.5" height="7.5" rx="2"/>',
+  book: '<path class="icon-tint" d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Z"/><path d="M12 6v14M6.5 9.5c1 0 1.7.1 2.5.4m-2.5 3.4c1 0 1.7.1 2.5.4m6-3.8c.8-.3 1.5-.4 2.5-.4m-2.5 4.2c.8-.3 1.5-.4 2.5-.4"/>',
+  arrow: '<path d="M4.5 12h14m-5-5 5 5-5 5"/>',
+  left: '<path d="M19.5 12h-14m5-5-5 5 5 5"/>',
+  clock: '<circle class="icon-tint" cx="12" cy="12" r="8.5"/><path d="M12 7.5v4.9l3 1.7M10 1.5h4"/>',
+  file: '<path class="icon-tint" d="M7 3h6.5L19 8.5V19a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M13.5 3v4a1.5 1.5 0 0 0 1.5 1.5h4M8.5 12h7m-7 4H13"/>',
+  papers: '<path d="M3 6v12a3 3 0 0 0 3 3h9"/><path class="icon-tint" d="M9 3h8l4 4v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M17 3v4h4m-10 4h6m-6 4h4"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 1 1 8 0v4m-4 4v2"/>',
+  play: '<path class="icon-solid" d="M7 5.5a1 1 0 0 1 1.5-.9l11 6.5a1 1 0 0 1 0 1.8l-11 6.5A1 1 0 0 1 7 18.5Z"/>',
+  volume: '<path class="icon-tint" d="M4 9h4l4-4v14l-4-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6m3-8.5a7.5 7.5 0 0 1 0 11"/>',
+  check: '<path d="m5 12 4 4L19 6"/>',
+  close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  flag: '<path d="M5 21V4"/><path class="icon-tint" d="M5 5c5-4 9 3 14-1v10c-5 4-9-3-14 1Z"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>',
+  signal: '<path d="M4 10v4"/><path d="M8 7v10"/><path d="M12 4v16"/><path d="M16 7v10"/><path d="M20 10v4"/>',
+  chevron: '<path d="m9 5 7 7-7 7"/>',
+  logout: '<path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4m-1-8h12m-4-4 4 4-4 4"/>',
+  target: '<circle class="icon-tint" cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><circle class="icon-solid" cx="12" cy="12" r="1"/>',
+  chart: '<path d="M4 4v15a1 1 0 0 0 1 1h15"/><path class="icon-tint" d="M8 12h2v4H8zm5-3h2v7h-2zm5-5h2v12h-2z"/>',
+};
+
+export const icon = (name, size = 20) => `<svg class="icon icon-${name}" aria-hidden="true" focusable="false" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths[name]}</svg>`;

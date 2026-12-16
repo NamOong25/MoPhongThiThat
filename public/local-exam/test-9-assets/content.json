@@ -1,0 +1,1740 @@
+{
+  "questions": {
+    "32": {
+      "prompt": "Where does the man work?",
+      "options": [
+        "At a department store",
+        "At a bank",
+        "At an electronics store",
+        "At an apartment complex"
+      ]
+    },
+    "33": {
+      "prompt": "Why is the woman calling?",
+      "options": [
+        "To confirm a payment amount",
+        "To schedule an appointment",
+        "To ask for a replacement item",
+        "To check on a delayed shipment"
+      ]
+    },
+    "34": {
+      "prompt": "What does the man ask for?",
+      "options": [
+        "A confirmation number",
+        "A location",
+        "An event date",
+        "A completed form"
+      ]
+    },
+    "35": {
+      "prompt": "Where does the conversation most likely take place?",
+      "options": [
+        "At a museum",
+        "At a library",
+        "At a theater",
+        "At an art school"
+      ]
+    },
+    "36": {
+      "prompt": "Why is the man visiting?",
+      "options": [
+        "To meet a friend",
+        "To take some photographs",
+        "To do research for a book",
+        "To deliver a shipment"
+      ]
+    },
+    "37": {
+      "prompt": "Why does the woman suggest that the man hurry?",
+      "options": [
+        "An event will begin shortly.",
+        "Closing time is approaching.",
+        "A wait time is long.",
+        "Seating is limited."
+      ]
+    },
+    "38": {
+      "prompt": "Who is Chris Suzuki?",
+      "options": [
+        "A shift manager",
+        "An inspector",
+        "An apprentice",
+        "A new client"
+      ]
+    },
+    "39": {
+      "prompt": "Where is the conversation most likely taking place?",
+      "options": [
+        "In a hardware store",
+        "In a factory",
+        "In a storage facility",
+        "In a product showroom"
+      ]
+    },
+    "40": {
+      "prompt": "What will the woman probably do next?",
+      "options": [
+        "Negotiate a contract with Chris",
+        "Review scheduling procedures with Chris",
+        "Introduce Chris to some colleagues",
+        "Show Chris the cafeteria"
+      ]
+    },
+    "41": {
+      "prompt": "What will most likely be celebrated on Friday?",
+      "options": [
+        "A promotion",
+        "A retirement",
+        "A graduation",
+        "A business deal"
+      ]
+    },
+    "42": {
+      "prompt": "What does the man offer to do?",
+      "options": [
+        "Look for a receipt",
+        "Send invitations",
+        "Reserve a room",
+        "Prepare a dessert"
+      ]
+    },
+    "43": {
+      "prompt": "What does the woman say she is looking forward to?",
+      "options": [
+        "Visiting her family",
+        "Moving to a different city",
+        "Traveling internationally",
+        "Organizing a team"
+      ]
+    },
+    "44": {
+      "prompt": "What was the problem with the man’s previous floor mat?",
+      "options": [
+        "It was not durable.",
+        "It had a strong odor.",
+        "It damaged the floor.",
+        "It was too small."
+      ]
+    },
+    "45": {
+      "prompt": "What does the woman invite the man to do?",
+      "options": [
+        "View images in a catalog",
+        "Read about special features",
+        "Watch a demonstration",
+        "Open a package"
+      ]
+    },
+    "46": {
+      "prompt": "According to the woman, why is a manufacturer proud of its floor mats?",
+      "options": [
+        "They are easy to clean.",
+        "They can be used on a variety of surfaces.",
+        "They allow for free movement.",
+        "They can be rolled or folded."
+      ]
+    },
+    "47": {
+      "prompt": "What industry do the speakers most likely work in?",
+      "options": [
+        "Music",
+        "Restaurant",
+        "Film production",
+        "Book publishing"
+      ]
+    },
+    "48": {
+      "prompt": "What does the man mean when he says, “we just switched to a new software program”?",
+      "options": [
+        "He needs to consult a user’s manual.",
+        "The quality of his work will improve.",
+        "A task may take longer than expected.",
+        "A training session should be organized."
+      ]
+    },
+    "49": {
+      "prompt": "Why does the woman congratulate the man?",
+      "options": [
+        "He won an award.",
+        "He received a promotion.",
+        "He will be leading a team.",
+        "He developed some new software."
+      ]
+    },
+    "50": {
+      "prompt": "What do the women want to do?",
+      "options": [
+        "Rent a car",
+        "Buy ferry tickets",
+        "Take a city tour",
+        "Book a hotel"
+      ]
+    },
+    "51": {
+      "prompt": "What does the man say was recently introduced?",
+      "options": [
+        "A customer loyalty program",
+        "An online feedback form",
+        "A cashless payment system",
+        "A renovated waiting area"
+      ]
+    },
+    "52": {
+      "prompt": "What does the man suggest the women do?",
+      "options": [
+        "Purchase some postcards",
+        "Visit a historic site",
+        "Call a taxi service",
+        "Download a mobile application"
+      ]
+    },
+    "53": {
+      "prompt": "Where are the speakers?",
+      "options": [
+        "At a fund-raiser",
+        "At a trade show",
+        "At a job fair",
+        "At a store opening"
+      ]
+    },
+    "54": {
+      "prompt": "What kind of products does the man’s company make?",
+      "options": [
+        "Jewelry",
+        "Handbags",
+        "Floor rugs",
+        "Picture frames"
+      ]
+    },
+    "55": {
+      "prompt": "What does the man suggest doing?",
+      "options": [
+        "Leaving a business card",
+        "Registering online",
+        "Placing an order",
+        "Taking a catalog"
+      ]
+    },
+    "56": {
+      "prompt": "Who most likely are the speakers?",
+      "options": [
+        "News reporters",
+        "Travel agents",
+        "Bus drivers",
+        "City officials"
+      ]
+    },
+    "57": {
+      "prompt": "Why is the man concerned?",
+      "options": [
+        "He forgot to make a phone call.",
+        "He might miss a deadline.",
+        "A contract requires a signature.",
+        "A colleague is late for work."
+      ]
+    },
+    "58": {
+      "prompt": "Why does the woman say, “they’re hosting a big press conference at noon”?",
+      "options": [
+        "To suggest attending an event",
+        "To inform the man about a schedule change",
+        "To complain about a decision",
+        "To ask the man for a ride"
+      ]
+    },
+    "59": {
+      "prompt": "Where do the speakers most likely work?",
+      "options": [
+        "At a real estate agency",
+        "At a florist shop",
+        "At a construction company",
+        "At an interior design firm"
+      ]
+    },
+    "60": {
+      "prompt": "What do the speakers agree to do?",
+      "options": [
+        "Promote some products on a Web site",
+        "Send e-mails to previous customers",
+        "Leave brochures in a building lobby",
+        "Put up signs near a highway"
+      ]
+    },
+    "61": {
+      "prompt": "Who does the man say he will contact?",
+      "options": [
+        "An administrative assistant",
+        "An Internet provider",
+        "A photographer",
+        "An accountant"
+      ]
+    },
+    "62": {
+      "prompt": "What is the woman planning?",
+      "options": [
+        "A product launch",
+        "A charity event",
+        "A retirement party",
+        "A factory inspection"
+      ]
+    },
+    "63": {
+      "prompt": "Look at the graphic. Which room will the woman most likely reserve?",
+      "options": [
+        "The Arroyo Room",
+        "The Salinas Room",
+        "The Reyes Room",
+        "The Miramar Room"
+      ]
+    },
+    "64": {
+      "prompt": "What does the man say he will provide?",
+      "options": [
+        "Some measurements",
+        "Some menu options",
+        "Proof of insurance",
+        "A list of musicians"
+      ]
+    },
+    "65": {
+      "prompt": "Who most likely is the woman?",
+      "options": [
+        "A commercial pilot",
+        "A regional manager",
+        "A travel agent",
+        "A news reporter"
+      ]
+    },
+    "66": {
+      "prompt": "Look at the graphic. Which airport does the man point out?",
+      "options": [
+        "Smithville Airport",
+        "Greenview Airport",
+        "Leonard Airport",
+        "Allenville Airport"
+      ]
+    },
+    "67": {
+      "prompt": "What does the man recommend?",
+      "options": [
+        "Adjusting travel plans",
+        "Changing a delivery time",
+        "Finding discounted tickets",
+        "Hiring additional agents"
+      ]
+    },
+    "68": {
+      "prompt": "What event is taking place next month?",
+      "options": [
+        "A concert",
+        "A fund-raiser",
+        "An anniversary celebration",
+        "A community festival"
+      ]
+    },
+    "69": {
+      "prompt": "Look at the graphic. How much will the selected item cost?",
+      "options": [
+        "$5.00",
+        "$6.00",
+        "$7.00",
+        "$8.00"
+      ]
+    },
+    "70": {
+      "prompt": "What will the man do next?",
+      "options": [
+        "Revise a design",
+        "Search a Web site",
+        "Book a venue",
+        "Place an order"
+      ]
+    },
+    "71": {
+      "prompt": "What does the company sell?",
+      "options": [
+        "Racing bicycles",
+        "Motorcycle parts",
+        "Camping equipment",
+        "Electric cars"
+      ]
+    },
+    "72": {
+      "prompt": "What does the speaker emphasize about the products?",
+      "options": [
+        "They are safe for the environment.",
+        "They come with an extended warranty.",
+        "They can be used with a mobile application.",
+        "They are designed for all weather conditions."
+      ]
+    },
+    "73": {
+      "prompt": "What ends on Sunday?",
+      "options": [
+        "A contest",
+        "A festival",
+        "A factory tour",
+        "A special offer"
+      ]
+    },
+    "74": {
+      "prompt": "What does the business make?",
+      "options": [
+        "Ice cream",
+        "Beverages",
+        "Candy",
+        "Pretzels"
+      ]
+    },
+    "75": {
+      "prompt": "What does the speaker say the business is known for?",
+      "options": [
+        "Its high-quality ingredients",
+        "Its clever packaging",
+        "Its unique flavors",
+        "Its handmade products"
+      ]
+    },
+    "76": {
+      "prompt": "What does the speaker ask the listeners to do?",
+      "options": [
+        "Leave their personal items in a locker",
+        "Turn in their tickets",
+        "Divide into smaller groups",
+        "Put on some protective clothing"
+      ]
+    },
+    "77": {
+      "prompt": "What is the speaker mainly discussing?",
+      "options": [
+        "An upcoming conference",
+        "A vacation policy",
+        "Some new software",
+        "Some new equipment"
+      ]
+    },
+    "78": {
+      "prompt": "What does the speaker tell the listeners to take note of?",
+      "options": [
+        "Some travel arrangements will be made online.",
+        "Some log-on information will remain the same.",
+        "A training session will be rescheduled.",
+        "A security policy will be enforced."
+      ]
+    },
+    "79": {
+      "prompt": "What should the listeners do tomorrow?",
+      "options": [
+        "Confirm their work schedules",
+        "Prepare a presentation",
+        "Park in a different location",
+        "Dress professionally"
+      ]
+    },
+    "80": {
+      "prompt": "Where does Ms. Thompson work?",
+      "options": [
+        "At an art supply store",
+        "At a museum",
+        "At a photography studio",
+        "At a library"
+      ]
+    },
+    "81": {
+      "prompt": "According to the speaker, what special talent does Ms. Thompson have?",
+      "options": [
+        "Raising money",
+        "Painting landscapes",
+        "Negotiating contracts",
+        "Taking photographs"
+      ]
+    },
+    "82": {
+      "prompt": "What does Ms. Thompson plan to do after she retires?",
+      "options": [
+        "Restore paintings",
+        "Volunteer as a consultant",
+        "Relocate to France",
+        "Become an author"
+      ]
+    },
+    "83": {
+      "prompt": "Who most likely are the listeners?",
+      "options": [
+        "Journalists",
+        "Editors",
+        "Photographers",
+        "Salespeople"
+      ]
+    },
+    "84": {
+      "prompt": "According to the speaker, what will the listeners receive in an e-mail?",
+      "options": [
+        "A book title",
+        "A concert ticket",
+        "A restaurant name",
+        "An account number"
+      ]
+    },
+    "85": {
+      "prompt": "Why does the speaker say, “thousands of people will buy this issue”?",
+      "options": [
+        "To reassure the listeners",
+        "To correct a misunderstanding",
+        "To express surprise about a decision",
+        "To emphasize the importance of a task"
+      ]
+    },
+    "86": {
+      "prompt": "Where are the listeners?",
+      "options": [
+        "In a community center",
+        "In a medical clinic",
+        "In a university classroom",
+        "In a government office"
+      ]
+    },
+    "87": {
+      "prompt": "Why does the speaker say, “many eye problems are easily treated”?",
+      "options": [
+        "To indicate that a health fair is unnecessary",
+        "To suggest hiring additional staff",
+        "To encourage the listeners to get tested",
+        "To correct a statistical error"
+      ]
+    },
+    "88": {
+      "prompt": "What will the listeners do next?",
+      "options": [
+        "Pick up some nutritional information",
+        "Sign up for an appointment",
+        "Listen to a presentation",
+        "Watch a product demonstration"
+      ]
+    },
+    "89": {
+      "prompt": "What is the talk mainly about?",
+      "options": [
+        "Cleaning a carpet",
+        "Installing a carpet",
+        "Designing a carpet",
+        "Choosing a carpet"
+      ]
+    },
+    "90": {
+      "prompt": "What does the speaker say about wool carpets?",
+      "options": [
+        "They are difficult to find.",
+        "They are expensive.",
+        "They are hard to clean.",
+        "They are durable."
+      ]
+    },
+    "91": {
+      "prompt": "What does the speaker say his company provides?",
+      "options": [
+        "A free in-store consultation",
+        "A children’s play area",
+        "Flooring design samples",
+        "One-year warranties"
+      ]
+    },
+    "92": {
+      "prompt": "Why does the speaker thank the listener?",
+      "options": [
+        "For renewing a magazine subscription",
+        "For inspecting a medical facility",
+        "For writing an article",
+        "For giving a demonstration"
+      ]
+    },
+    "93": {
+      "prompt": "What does the speaker imply when she says, “this is just one of our many products”?",
+      "options": [
+        "A company is prepared for more competition.",
+        "A company also sells less expensive products.",
+        "A team will need to work more quickly.",
+        "A supervisor will be impressed by some work."
+      ]
+    },
+    "94": {
+      "prompt": "Why does the speaker ask the listener to call back?",
+      "options": [
+        "To provide an address",
+        "To confirm a deadline",
+        "To place an order",
+        "To arrange a meeting"
+      ]
+    },
+    "95": {
+      "prompt": "Who most likely is the speaker?",
+      "options": [
+        "A tour guide",
+        "A city official",
+        "A photographer",
+        "A landscape artist"
+      ]
+    },
+    "96": {
+      "prompt": "Look at the graphic. Which picnic area does the speaker recommend?",
+      "options": [
+        "Picnic Area 1",
+        "Picnic Area 2",
+        "Picnic Area 3",
+        "Picnic Area 4"
+      ]
+    },
+    "97": {
+      "prompt": "Why are some volunteers needed?",
+      "options": [
+        "To maintain a garden",
+        "To hand out water bottles",
+        "To organize park events",
+        "To provide free tours"
+      ]
+    },
+    "98": {
+      "prompt": "Where do the listeners most likely work?",
+      "options": [
+        "At a supermarket",
+        "At a hospital",
+        "At a community center",
+        "At a fitness club"
+      ]
+    },
+    "99": {
+      "prompt": "What does the speaker say is his goal?",
+      "options": [
+        "To attract qualified job candidates",
+        "To reduce costs",
+        "To boost membership sales",
+        "To encourage healthy eating habits"
+      ]
+    },
+    "100": {
+      "prompt": "Look at the graphic. On which days can the speaker change his schedule?",
+      "options": [
+        "Mondays",
+        "Wednesdays",
+        "Thursdays",
+        "Saturdays"
+      ]
+    },
+    "101": {
+      "prompt": "There is coffee in the break room for anyone who - a cup before the meeting.",
+      "options": [
+        "want",
+        "wants",
+        "wanting",
+        "to want"
+      ]
+    },
+    "102": {
+      "prompt": "Each Ready Wear suitcase comes - a ten-year warranty.",
+      "options": [
+        "if",
+        "with",
+        "so",
+        "upon"
+      ]
+    },
+    "103": {
+      "prompt": "Mr. O’Sullivan oversaw the electrical work in the new apartment building - the river.",
+      "options": [
+        "into",
+        "as",
+        "to",
+        "by"
+      ]
+    },
+    "104": {
+      "prompt": "For questions about your hotel reservation, please telephone - booking department at 555-0109.",
+      "options": [
+        "we",
+        "us",
+        "our",
+        "ourselves"
+      ]
+    },
+    "105": {
+      "prompt": "Janet Rhodes was commended for - defending the company’s reputation.",
+      "options": [
+        "assertively",
+        "assert",
+        "assertive",
+        "assertion"
+      ]
+    },
+    "106": {
+      "prompt": "A second order for 500 recycled paper cups - last week.",
+      "options": [
+        "was placed",
+        "was placing",
+        "to place",
+        "placed"
+      ]
+    },
+    "107": {
+      "prompt": "One of the - for the position is three years of customer service experience.",
+      "options": [
+        "associates",
+        "requirements",
+        "tips",
+        "assistants"
+      ]
+    },
+    "108": {
+      "prompt": "- will receive a weekly e-mail reminding them to approve time sheets.",
+      "options": [
+        "Supervises",
+        "Supervisory",
+        "Supervisors",
+        "Supervising"
+      ]
+    },
+    "109": {
+      "prompt": "As of next week, the hotel chain Contempo Inns will be - new management.",
+      "options": [
+        "across",
+        "under",
+        "beside",
+        "near"
+      ]
+    },
+    "110": {
+      "prompt": "Managers can access information about - staff members by contacting Human Resources.",
+      "options": [
+        "whose",
+        "while",
+        "their",
+        "much"
+      ]
+    },
+    "111": {
+      "prompt": "After eighteen years in business, Chu Home Health Services remains committed to customer -.",
+      "options": [
+        "satisfaction",
+        "production",
+        "energy",
+        "opportunity"
+      ]
+    },
+    "112": {
+      "prompt": "The obstetrics nurses - are working under Dorothy Caramella will now be working for Pierre Cocteau.",
+      "options": [
+        "they",
+        "who",
+        "when",
+        "these"
+      ]
+    },
+    "113": {
+      "prompt": "Visitor parking is - behind the office complex on Mayfield Avenue.",
+      "options": [
+        "adjusted",
+        "visual",
+        "available",
+        "urgent"
+      ]
+    },
+    "114": {
+      "prompt": "Among other -, purchasing departments negotiate contracts to procure goods at the best possible prices.",
+      "options": [
+        "tasks",
+        "task",
+        "tasking",
+        "tasked"
+      ]
+    },
+    "115": {
+      "prompt": "The community swimming pool will be constructed - three separate stages.",
+      "options": [
+        "for",
+        "far",
+        "in",
+        "at"
+      ]
+    },
+    "116": {
+      "prompt": "The Lanaiya 7 laptop - its debut at the annual Delbar Tech Summit.",
+      "options": [
+        "made",
+        "knew",
+        "heard",
+        "drew"
+      ]
+    },
+    "117": {
+      "prompt": "Enjoy one month free when you start your company on Rooster’s e-mail - Web hosting service.",
+      "options": [
+        "then",
+        "yet",
+        "but",
+        "and"
+      ]
+    },
+    "118": {
+      "prompt": "The bridge project bids turned out to be - higher than expected.",
+      "options": [
+        "considering",
+        "consider",
+        "consideration",
+        "considerably"
+      ]
+    },
+    "119": {
+      "prompt": "Contract negotiations are now close - to completion to sign the deal by Thursday.",
+      "options": [
+        "already",
+        "quite",
+        "such",
+        "enough"
+      ]
+    },
+    "120": {
+      "prompt": "Filber Woodworking reminds customers that direct sunlight will cause - damage to furniture.",
+      "options": [
+        "lasting",
+        "lasts",
+        "last",
+        "lastly"
+      ]
+    },
+    "121": {
+      "prompt": "- employees wishing to take time off must submit the request two weeks in advance.",
+      "options": [
+        "Each",
+        "All",
+        "Every",
+        "Total"
+      ]
+    },
+    "122": {
+      "prompt": "Bronco Building Equipment uses data to make - decisions and plot future operations.",
+      "options": [
+        "strategized",
+        "strategic",
+        "strategize",
+        "strategically"
+      ]
+    },
+    "123": {
+      "prompt": "In addition to the evening concert series, Centennial Park will - be hosting several events for children this summer.",
+      "options": [
+        "nevertheless",
+        "although",
+        "consequently",
+        "also"
+      ]
+    },
+    "124": {
+      "prompt": "Because - spaces in the mall now have tenants, foot traffic has increased greatly.",
+      "options": [
+        "that much",
+        "after which",
+        "in case",
+        "so many"
+      ]
+    },
+    "125": {
+      "prompt": "Complete the form carefully to ensure the - processing of your application.",
+      "options": [
+        "rapidly",
+        "more rapidly",
+        "most rapid",
+        "rapidity"
+      ]
+    },
+    "126": {
+      "prompt": "Changes to the Top Fizz soft-drink formulation failed to - to consumers.",
+      "options": [
+        "remain",
+        "result",
+        "appreciate",
+        "appeal"
+      ]
+    },
+    "127": {
+      "prompt": "The Liu Supermarket - that Jennifer Chan will take over as CEO next month came as a surprise.",
+      "options": [
+        "announced",
+        "announcement",
+        "announcing",
+        "announcer"
+      ]
+    },
+    "128": {
+      "prompt": "- extensive renovations, Main Vault Bank will temporarily relocate to 1450 Barrister Avenue.",
+      "options": [
+        "If only",
+        "Since",
+        "Due to",
+        "Though"
+      ]
+    },
+    "129": {
+      "prompt": "Donell and Franklyn Investments promises incomparable loyalty and - to its clients.",
+      "options": [
+        "transparent",
+        "transparency",
+        "transparencies",
+        "transparently"
+      ]
+    },
+    "130": {
+      "prompt": "The - who work for ARF Recordings seek out talented but unknown musicians who are hoping to record a first album.",
+      "options": [
+        "authors",
+        "announcers",
+        "dancers",
+        "agents"
+      ]
+    },
+    "131": {
+      "prompt": "Choose the best answer for blank 131.",
+      "options": [
+        "write",
+        "attend",
+        "donate",
+        "volunteer"
+      ]
+    },
+    "132": {
+      "prompt": "Choose the best answer for blank 132.",
+      "options": [
+        "be",
+        "being",
+        "which is",
+        "what can be"
+      ]
+    },
+    "133": {
+      "prompt": "Choose the best answer for blank 133.",
+      "options": [
+        "In addition",
+        "As a result",
+        "As mentioned",
+        "In the meantime"
+      ]
+    },
+    "134": {
+      "prompt": "Choose the best answer for blank 134.",
+      "options": [
+        "New board members will be appointed in September.",
+        "The main branch will remain closed until further notice.",
+        "The project has been canceled due to a lack of public funding.",
+        "Attendees will have an opportunity to share feedback at that time."
+      ]
+    },
+    "135": {
+      "prompt": "Choose the best answer for blank 135.",
+      "options": [
+        "For that reason",
+        "For instance",
+        "Unfortunately",
+        "On the other hand"
+      ]
+    },
+    "136": {
+      "prompt": "Choose the best answer for blank 136.",
+      "options": [
+        "for",
+        "that",
+        "whatever",
+        "where"
+      ]
+    },
+    "137": {
+      "prompt": "Choose the best answer for blank 137.",
+      "options": [
+        "are giving",
+        "were given",
+        "have to give",
+        "will be given"
+      ]
+    },
+    "138": {
+      "prompt": "Choose the best answer for blank 138.",
+      "options": [
+        "Customers have been informed.",
+        "This project should take one day.",
+        "An announcement will be made soon.",
+        "These units are available in several colors."
+      ]
+    },
+    "139": {
+      "prompt": "Choose the best answer for blank 139.",
+      "options": [
+        "fill",
+        "install",
+        "inspect",
+        "examine"
+      ]
+    },
+    "140": {
+      "prompt": "Choose the best answer for blank 140.",
+      "options": [
+        "would have sent",
+        "were sending",
+        "sent",
+        "will send"
+      ]
+    },
+    "141": {
+      "prompt": "Choose the best answer for blank 141.",
+      "options": [
+        "Then your gas stove will be ready to use.",
+        "Mr. Evans worked in your area last week.",
+        "Please call us by 9:30 A.M. the day before.",
+        "We do this job better than our competitors."
+      ]
+    },
+    "142": {
+      "prompt": "Choose the best answer for blank 142.",
+      "options": [
+        "subscription",
+        "membership",
+        "celebration",
+        "appointment"
+      ]
+    },
+    "143": {
+      "prompt": "Choose the best answer for blank 143.",
+      "options": [
+        "seek",
+        "imply",
+        "predict",
+        "remember"
+      ]
+    },
+    "144": {
+      "prompt": "Choose the best answer for blank 144.",
+      "options": [
+        "Electronics recycling is helpful for the environment.",
+        "Thus we are expanding this program to all our locations later this year.",
+        "Several customers had unfortunately failed to retain their receipts.",
+        "Businesses across the country already recycle many materials."
+      ]
+    },
+    "145": {
+      "prompt": "Choose the best answer for blank 145.",
+      "options": [
+        "detail",
+        "details",
+        "detailed",
+        "detailing"
+      ]
+    },
+    "146": {
+      "prompt": "Choose the best answer for blank 146.",
+      "options": [
+        "Instead",
+        "Additionally",
+        "However",
+        "For example"
+      ]
+    },
+    "147": {
+      "prompt": "What is suggested about the apartment building?",
+      "options": [
+        "It is under new management.",
+        "It has a large parking area.",
+        "It is close to public transportation.",
+        "It was constructed one year ago."
+      ]
+    },
+    "148": {
+      "prompt": "What is NOT mentioned as a new appliance?",
+      "options": [
+        "A refrigerator",
+        "A clothes dryer",
+        "An oven",
+        "A dishwasher"
+      ]
+    },
+    "149": {
+      "prompt": "What does the notice suggest about Drapes-A-Lot?",
+      "options": [
+        "It does not offer installation service.",
+        "It does not accept returns.",
+        "It provides online customer support.",
+        "It recently opened retail stores."
+      ]
+    },
+    "150": {
+      "prompt": "According to the notice, what information is necessary when contacting customer support?",
+      "options": [
+        "The serial number of the product",
+        "The store location where the product was bought",
+        "The credit card number used to make the purchase",
+        "The e-mail address of the customer"
+      ]
+    },
+    "151": {
+      "prompt": "Who most likely is Mr. Odom?",
+      "options": [
+        "A hotel manager",
+        "An event planner",
+        "A building inspector",
+        "A groundskeeper"
+      ]
+    },
+    "152": {
+      "prompt": "At 10:25 A.M., what does Ms. Truesdell most likely mean when she writes, “That’s right”?",
+      "options": [
+        "She requested that some trees be trimmed.",
+        "She confirmed the guest reservations.",
+        "She remembered why a job was not done.",
+        "She understood why some furniture had not been delivered."
+      ]
+    },
+    "153": {
+      "prompt": "What is indicated about antique bookshelves?",
+      "options": [
+        "They will be moved to a location on Bundar Street.",
+        "They have been on display in a shop window.",
+        "They are in poor condition.",
+        "They were built by a famous designer."
+      ]
+    },
+    "154": {
+      "prompt": "What is suggested about the new Saft’s Bookshop?",
+      "options": [
+        "It will be on the same street as the current location.",
+        "It will be open seven days a week.",
+        "It will be larger than the old shop.",
+        "It will retain most of its staff."
+      ]
+    },
+    "155": {
+      "prompt": "When did the committee send a proposed budget to the city?",
+      "options": [
+        "In January",
+        "In February",
+        "In April",
+        "In May"
+      ]
+    },
+    "156": {
+      "prompt": "Where did the committee gather information about what activities to offer?",
+      "options": [
+        "From a survey",
+        "From a report",
+        "From a proposal",
+        "From personal interviews"
+      ]
+    },
+    "157": {
+      "prompt": "What is someone who wants to join the committee directed to do?",
+      "options": [
+        "Complete a questionnaire",
+        "Send an e-mail",
+        "Visit a Web site",
+        "Make a phone call"
+      ]
+    },
+    "158": {
+      "prompt": "The word “sector” in paragraph 1, line 2, is closest in meaning to",
+      "options": [
+        "portion",
+        "industry",
+        "region",
+        "operation"
+      ]
+    },
+    "159": {
+      "prompt": "What is Mr. Kuti’s job?",
+      "options": [
+        "Designer",
+        "Lawyer",
+        "IT technician",
+        "CEO"
+      ]
+    },
+    "160": {
+      "prompt": "What is true about both Mr. Kuti and Ms. Hussain?",
+      "options": [
+        "They enjoy volunteering in their spare time.",
+        "They think everyone would enjoy working at Patton.",
+        "They are team leaders in their departments.",
+        "They have worked at Patton for less than a year."
+      ]
+    },
+    "161": {
+      "prompt": "Who most likely is Dr. Mowatt?",
+      "options": [
+        "The owner of a summer camp",
+        "The director of a training program",
+        "A candidate for a health-care position",
+        "A professor of human biology"
+      ]
+    },
+    "162": {
+      "prompt": "What is indicated about Ms. Oliveira?",
+      "options": [
+        "Her child attends Summer Camp West.",
+        "She has been employed in health care for over 30 years.",
+        "She works at Summer Camp West four days a week.",
+        "She supervises nursing staff at a hospital."
+      ]
+    },
+    "163": {
+      "prompt": "In which of the positions marked [1], [2], [3] and [4] does the following sentence best belong? “As such, I can attest to Mr. Silva’s professionalism and his compassion for those in his care.”",
+      "options": [
+        "[1]",
+        "[2]",
+        "[3]",
+        "[4]"
+      ]
+    },
+    "164": {
+      "prompt": "For whom is the document most likely intended?",
+      "options": [
+        "Ladder manufacturers",
+        "Clothing designers",
+        "Home inspectors",
+        "Roof installers"
+      ]
+    },
+    "165": {
+      "prompt": "The word “practices” in paragraph 1, line 3 is closest in meaning to",
+      "options": [
+        "regular actions",
+        "physical exercises",
+        "professional businesses",
+        "performance rehearsals"
+      ]
+    },
+    "166": {
+      "prompt": "What is indicated in the document?",
+      "options": [
+        "Sky-High Roofing specializes in solar panel installation.",
+        "Homeowners are responsible for marking hazardous areas.",
+        "Clothing that covers the arms and the legs is essential.",
+        "Roofers must attend a company workshop."
+      ]
+    },
+    "167": {
+      "prompt": "What is NOT mentioned in the document as a safety measure?",
+      "options": [
+        "Using safety glasses",
+        "Using earmuffs",
+        "Wearing sturdy footwear",
+        "Performing equipment checks"
+      ]
+    },
+    "168": {
+      "prompt": "What was the subject of initial complaints about the Carberry Public Works Building?",
+      "options": [
+        "Its size",
+        "Its design",
+        "Its location",
+        "Its purpose"
+      ]
+    },
+    "169": {
+      "prompt": "What is suggested about the town of Carberry?",
+      "options": [
+        "It is postponing an event.",
+        "It is seeking a new town manager.",
+        "It has multiple projects for next year.",
+        "It has fewer residents than nearby towns."
+      ]
+    },
+    "170": {
+      "prompt": "How will the town address Ms. Molina’s concerns?",
+      "options": [
+        "By improving the signage at the Axios Office Building",
+        "By reimbursing her for a utility bill",
+        "By directing water away from an area",
+        "By expanding a building’s parking area"
+      ]
+    },
+    "171": {
+      "prompt": "In which of the positions marked [1], [2], [3] and [4] does the following sentence best belong? “Dozens of people did just that.”",
+      "options": [
+        "[1]",
+        "[2]",
+        "[3]",
+        "[4]"
+      ]
+    },
+    "172": {
+      "prompt": "Why does Mr. Chambers contact Green City Tours?",
+      "options": [
+        "To plan a trip for new employees",
+        "To question a credit card charge",
+        "To inquire about the details of a trip",
+        "To provide emergency contact information"
+      ]
+    },
+    "173": {
+      "prompt": "At 1:35 P.M., what does Mr. Chambers most likely mean when he writes, “That’s disappointing”?",
+      "options": [
+        "He does not agree with the restaurant recommendations.",
+        "He is frustrated with being unable to attend the trip.",
+        "He does not think Ms. Reese can answer his question.",
+        "He does not like some contract terms."
+      ]
+    },
+    "174": {
+      "prompt": "What most likely is Ms. Diaz’ job?",
+      "options": [
+        "Customer service manager",
+        "Vancouver city administrator",
+        "Travel blog writer",
+        "Hotel concierge"
+      ]
+    },
+    "175": {
+      "prompt": "What will Mr. Chambers do next?",
+      "options": [
+        "Prepare a welcome speech",
+        "Research a historical site",
+        "Speak with a colleague",
+        "Sample some food items"
+      ]
+    },
+    "176": {
+      "prompt": "Why most likely was the e-mail written?",
+      "options": [
+        "To give notification of a change in plans",
+        "To issue an invitation",
+        "To modify a flight reservation",
+        "To summarize a recent meeting"
+      ]
+    },
+    "177": {
+      "prompt": "How did Mayor Blau support a project?",
+      "options": [
+        "She helped obtain some construction permits.",
+        "She helped two groups reach an agreement.",
+        "She established a relationship with an overseas airline.",
+        "She negotiated with the city council for increased funding."
+      ]
+    },
+    "178": {
+      "prompt": "What is being publicized in the article?",
+      "options": [
+        "The dedication of a new airport",
+        "The appointment of an airport director",
+        "The design of a new wide-body aircraft",
+        "The opening of an extended runway"
+      ]
+    },
+    "179": {
+      "prompt": "What is suggested about Arovion Air?",
+      "options": [
+        "It is under new management.",
+        "It is popular for its low ticket prices.",
+        "It will provide long-distance flights.",
+        "It recently relocated its headquarters."
+      ]
+    },
+    "180": {
+      "prompt": "Who most likely will represent Jasperton’s mayor at a ceremony?",
+      "options": [
+        "Ms. Burton",
+        "Ms. Colman",
+        "Mr. Hylton",
+        "Mr. Yuan"
+      ]
+    },
+    "181": {
+      "prompt": "What is the purpose of the letter?",
+      "options": [
+        "To ask how to return a product",
+        "To inquire about a repair",
+        "To make a special request",
+        "To ask about a shipping date"
+      ]
+    },
+    "182": {
+      "prompt": "Where does Ms. Morgan work?",
+      "options": [
+        "At a shipping company",
+        "At a retail clothing store",
+        "At an optician’s shop",
+        "At a credit card company"
+      ]
+    },
+    "183": {
+      "prompt": "What is suggested about Pelder Opticians?",
+      "options": [
+        "It is located on Broad Street.",
+        "It has a large selection of petite eyewear.",
+        "It has an online store that sells frames.",
+        "It will insert lenses into frames bought elsewhere."
+      ]
+    },
+    "184": {
+      "prompt": "To whom is Your Best Frames shipping a package?",
+      "options": [
+        "Mr. Reggar",
+        "Ms. Potts",
+        "Ms. Lane",
+        "Mr. Gyula"
+      ]
+    },
+    "185": {
+      "prompt": "What is indicated about the order?",
+      "options": [
+        "It was submitted on December 2.",
+        "It is expected to arrive by December 5.",
+        "It has already been paid for.",
+        "It contains an extra pair of frames."
+      ]
+    },
+    "186": {
+      "prompt": "What is indicated about MJS?",
+      "options": [
+        "It is under new management.",
+        "It is renewing its annual contracts.",
+        "It specializes in residential cleaning.",
+        "It provides services every day of the week."
+      ]
+    },
+    "187": {
+      "prompt": "For whom is the schedule intended?",
+      "options": [
+        "Clients of MJS",
+        "Cleaning product suppliers",
+        "Employees of MJS",
+        "Job seekers"
+      ]
+    },
+    "188": {
+      "prompt": "Where will the Silver Team be on June 10?",
+      "options": [
+        "Shoreside Bank",
+        "Larimar Cafe",
+        "Powder’s Laundromat",
+        "J. Mallery Accounting"
+      ]
+    },
+    "189": {
+      "prompt": "What will an MJS representative most likely do next in response to the letter?",
+      "options": [
+        "Call Irene’s Formal Wear to provide references",
+        "Make a visit to Irene’s Formal Wear",
+        "E-mail an estimate to Ms. Nogueira",
+        "Send a contract to Ms. Nogueira"
+      ]
+    },
+    "190": {
+      "prompt": "Which team will most likely be assigned to work at Irene’s Formal Wear in July?",
+      "options": [
+        "The Silver Team",
+        "The Blue Team",
+        "The Green Team",
+        "The Gold Team"
+      ]
+    },
+    "191": {
+      "prompt": "According to the menu, what item is NOT included with the BBQ and Fixings Buffet?",
+      "options": [
+        "Salad",
+        "Drink",
+        "Bread",
+        "Fruit"
+      ]
+    },
+    "192": {
+      "prompt": "According to the invoice, why is the customer being charged twice for delivery?",
+      "options": [
+        "The deliveries will occur on separate days.",
+        "The deliveries will be made outside the usual delivery area.",
+        "Deelish Barbecue made a mistake in the charges.",
+        "The customer made an error in payment."
+      ]
+    },
+    "193": {
+      "prompt": "What extra side item did Ms. Keum purchase?",
+      "options": [
+        "Green beans and onions",
+        "Potato salad",
+        "Macaroni and cheese",
+        "Baked beans"
+      ]
+    },
+    "194": {
+      "prompt": "Who most likely is Mr. Arnaud?",
+      "options": [
+        "A catering supervisor",
+        "A customer",
+        "A restaurant owner",
+        "A food critic"
+      ]
+    },
+    "195": {
+      "prompt": "Based on the e-mail, what does Ms. Keum expect Mr. Arnaud to do next?",
+      "options": [
+        "Call her to review the order",
+        "Reschedule a delivery",
+        "Send her a new invoice",
+        "Provide tasting samples"
+      ]
+    },
+    "196": {
+      "prompt": "Why should a company use the business strategy described in the article?",
+      "options": [
+        "To fill leadership positions more quickly",
+        "To increase a brand’s visibility",
+        "To create a more diverse workforce",
+        "To avoid dependence on a single region"
+      ]
+    },
+    "197": {
+      "prompt": "In what month did Lolo Sportswear’s leadership change?",
+      "options": [
+        "April",
+        "June",
+        "July",
+        "December"
+      ]
+    },
+    "198": {
+      "prompt": "What is suggested about Mr. Chakata?",
+      "options": [
+        "He is a fashion designer.",
+        "He lives in the Middle East.",
+        "He recently graduated from business school.",
+        "He will oversee businesses in Latin America."
+      ]
+    },
+    "199": {
+      "prompt": "According to the press release, who is Ms. Alden?",
+      "options": [
+        "The founder of a successful company",
+        "A marketing consultant",
+        "A human resources specialist",
+        "The owner of a business publication"
+      ]
+    },
+    "200": {
+      "prompt": "What is implied about Ms. Alden?",
+      "options": [
+        "Her retirement in East Asia has been enjoyable.",
+        "Her latest venture is in an industry that is new to her.",
+        "She has previously invested in Colorspright, Inc.",
+        "She has asked Mr. Chakata for advice."
+      ]
+    }
+  },
+  "passages": {
+    "131": [
+      {
+        "original": true,
+        "title": "Notice",
+        "imageAlt": "Notice",
+        "image": "reading-131-1.jpg"
+      }
+    ],
+    "135": [
+      {
+        "original": true,
+        "title": "E-mail",
+        "imageAlt": "E-mail",
+        "image": "reading-135-1.jpg"
+      }
+    ],
+    "139": [
+      {
+        "original": true,
+        "title": "E-mail",
+        "imageAlt": "E-mail",
+        "image": "reading-139-1.jpg"
+      }
+    ],
+    "143": [
+      {
+        "original": true,
+        "title": "E-mail",
+        "imageAlt": "E-mail",
+        "image": "reading-143-1.jpg"
+      }
+    ],
+    "147": [
+      {
+        "original": true,
+        "title": "Rental advertisement",
+        "imageAlt": "Rental advertisement",
+        "image": "reading-147-1.jpg"
+      }
+    ],
+    "149": [
+      {
+        "original": true,
+        "title": "Notice",
+        "imageAlt": "Notice",
+        "image": "reading-149-1.jpg"
+      }
+    ],
+    "151": [
+      {
+        "original": true,
+        "title": "Text-message chain",
+        "imageAlt": "Text-message chain",
+        "image": "reading-151-1.jpg"
+      }
+    ],
+    "153": [
+      {
+        "original": true,
+        "title": "Advertisement",
+        "imageAlt": "Advertisement",
+        "image": "reading-153-1.jpg"
+      }
+    ],
+    "155": [
+      {
+        "original": true,
+        "title": "Newsletter",
+        "imageAlt": "Newsletter",
+        "image": "reading-155-1.jpg"
+      }
+    ],
+    "158": [
+      {
+        "original": true,
+        "title": "Job advertisement",
+        "imageAlt": "Job advertisement",
+        "image": "reading-158-1.jpg"
+      }
+    ],
+    "161": [
+      {
+        "original": true,
+        "title": "Letter",
+        "imageAlt": "Letter",
+        "image": "reading-161-1.jpg"
+      }
+    ],
+    "164": [
+      {
+        "original": true,
+        "title": "Safety document",
+        "imageAlt": "Safety document",
+        "image": "reading-164-1.jpg"
+      }
+    ],
+    "168": [
+      {
+        "original": true,
+        "title": "Article",
+        "imageAlt": "Article",
+        "image": "reading-168-1.jpg"
+      }
+    ],
+    "172": [
+      {
+        "original": true,
+        "title": "Chat discussion",
+        "imageAlt": "Chat discussion",
+        "image": "reading-172-1.jpg"
+      }
+    ],
+    "176": [
+      {
+        "original": true,
+        "title": "E-mail",
+        "imageAlt": "E-mail",
+        "image": "reading-176-1.jpg"
+      },
+      {
+        "original": true,
+        "title": "Article",
+        "imageAlt": "Article",
+        "image": "reading-176-2.jpg"
+      }
+    ],
+    "181": [
+      {
+        "original": true,
+        "title": "Letter",
+        "imageAlt": "Letter",
+        "image": "reading-181-1.jpg"
+      },
+      {
+        "original": true,
+        "title": "Receipt",
+        "imageAlt": "Receipt",
+        "image": "reading-181-2.jpg"
+      }
+    ],
+    "186": [
+      {
+        "original": true,
+        "title": "Web page",
+        "imageAlt": "Web page",
+        "image": "reading-186-1.jpg"
+      },
+      {
+        "original": true,
+        "title": "Schedule",
+        "imageAlt": "Schedule",
+        "image": "reading-186-2.jpg"
+      },
+      {
+        "original": true,
+        "title": "Letter",
+        "imageAlt": "Letter",
+        "image": "reading-186-3.jpg"
+      }
+    ],
+    "191": [
+      {
+        "original": true,
+        "title": "Menu",
+        "imageAlt": "Menu",
+        "image": "reading-191-1.jpg"
+      },
+      {
+        "original": true,
+        "title": "Invoice",
+        "imageAlt": "Invoice",
+        "image": "reading-191-2.jpg"
+      },
+      {
+        "original": true,
+        "title": "E-mail",
+        "imageAlt": "E-mail",
+        "image": "reading-191-3.jpg"
+      }
+    ],
+    "196": [
+      {
+        "original": true,
+        "title": "Article",
+        "imageAlt": "Article",
+        "image": "reading-196-1.jpg"
+      },
+      {
+        "original": true,
+        "title": "Press release",
+        "imageAlt": "Press release",
+        "image": "reading-196-2.jpg"
+      },
+      {
+        "original": true,
+        "title": "E-mail",
+        "imageAlt": "E-mail",
+        "image": "reading-196-3.jpg"
+      }
+    ]
+  },
+  "visuals": {
+    "1": "photo-1.jpg",
+    "2": "photo-2.jpg",
+    "3": "photo-3.jpg",
+    "4": "photo-4.jpg",
+    "5": "photo-5.jpg",
+    "6": "photo-6.jpg",
+    "62": "graphic-62.jpg",
+    "65": "graphic-65.jpg",
+    "68": "graphic-68.jpg",
+    "95": "graphic-95.jpg",
+    "98": "graphic-98.jpg"
+  }
+}

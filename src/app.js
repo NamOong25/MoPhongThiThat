@@ -1,0 +1,634 @@
+import { accessRequest, adminScreen, signInScreen, waitingScreen } from './access.js';
+import { loadCatalog } from './exams.js';
+import { icon } from './icons.js';
+import { trackSpotlight } from './motion.js';
+import { paperExams } from './paper-exam.js';
+import { loadPaperContent } from './paper-content.js';
+import { currentPaperFiles, loadPaperFiles, selectPaperFiles } from './paper-files.js';
+import { renderPaperPdf } from './paper-pdf.js';
+import { advanceTime, beginReading, clockText, finishAttempt, groupAt, newAttempt, readStore, storageAvailable, useUserStore, writeStore } from './session.js';
+import { audioContent, escape, examScreen, historyScreen, home, resultScreen } from './views.js';
+
+const app = document.querySelector('#app');
+const dialog = document.querySelector('#dialog');
+trackSpotlight(app);
+const localReadingTest = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+let exams = [];
+let errors = [];
+let store = readStore();
+let view = store.active ? 'exam' : 'home';
+let resultId;
+let historyExam;
+let demoSound;
+let player;
+let playerId;
+let audioStatus = 'recover';
+let readingReview = false;
+let onlyMistakes = false;
+let shownGroup;
+let visibleAttempt;
+let visiblePhase;
+let selectedExam;
+let account;
+let adminLogin = false;
+let accessMessage = '';
+let users = [];
+let selectedUser;
+let userHistory = [];
+let remoteHistory = [];
+let syncing;
+let renderedScene;
+
+const activeExam = () => exams.find(({ id }) => id === store.active?.examId);
+const activeGroup = () => {
+  const exam = activeExam();
+  const phase = store.active.phase;
+  if (phase === 'listening' && !exam.manualListening) return groupAt(exam.listening, player?.currentTime ?? -1);
+  return exam[phase].find(({ questions }) => questions.some(({ id }) => id === store.active[`${phase}Position`])) ?? exam[phase][0];
+};
+const secondsLeft = () => Math.max(0, Math.ceil((store.active.deadline - Date.now()) / 1000));
+
+function revealScene() {
+  const scene = app.querySelector('main[data-scene]');
+  if (scene && scene.dataset.scene !== renderedScene) {
+    scene.classList.add('scene-enter');
+    renderedScene = scene.dataset.scene;
+  }
+}
+
+function render({ preserveFocus = false } = {}) {
+  if (!account || !account.allowed || account.role === 'admin') {
+    app.innerHTML = !account ? signInScreen(adminLogin, accessMessage) : account.role === 'admin'
+      ? adminScreen({ users, selected: selectedUser, history: userHistory, message: accessMessage })
+      : waitingScreen(account, accessMessage);
+    revealScene();
+    return;
+  }
+  const focus = preserveFocus ? document.activeElement : null;
+  const history = store.history.concat(remoteHistory.filter((item) => !store.history.some(({ id }) => id === item.id)))
+    .sort((a, b) => b.endedAt - a.endedAt);
+  const result = history.find(({ id }) => id === resultId);
+  if (view === 'exam' && store.active && activeExam()) {
+    const previousQuestion = app.querySelector('.question')?.dataset.question;
+    const canPreservePdf = visibleAttempt === store.active.id && visiblePhase === store.active.phase;
+    const previousGroup = shownGroup;
+    shownGroup = activeGroup();
+    const passagePosition = previousGroup === shownGroup && canPreservePdf ? app.querySelector('.question-media')?.scrollTop : undefined;
+    visibleAttempt = store.active.id;
+    visiblePhase = store.active.phase;
+    const markup = examScreen({ exam: activeExam(), attempt: store.active, group: shownGroup, seconds: secondsLeft(), audioStatus, readingReview, documentUrl: currentPaperFiles(activeExam())?.document, allowReadingTest: localReadingTest });
+    const pdfPanel = canPreservePdf ? app.querySelector('.paper-document') : null;
+    if (pdfPanel) {
+      const next = document.createElement('template');
+      next.innerHTML = markup;
+      const nextPdf = next.content.querySelector('.paper-document');
+      if (nextPdf.dataset.page !== pdfPanel.dataset.page || nextPdf.dataset.file !== pdfPanel.dataset.file) pdfPanel.replaceWith(nextPdf);
+      for (const selector of ['.exam-stage', '.question-panel', '.navigator']) {
+        app.querySelector(selector).replaceWith(next.content.querySelector(selector));
+      }
+    } else {
+      app.innerHTML = markup;
+    }
+    const documentPanel = app.querySelector('.paper-document');
+    if (documentPanel) renderPaperPdf(documentPanel);
+    const passage = app.querySelector('.question-media');
+    if (passage && passagePosition !== undefined) passage.scrollTop = passagePosition;
+    const question = app.querySelector('.question');
+    if (question && question.dataset.question !== previousQuestion) question.closest('.question-items').classList.add('question-enter');
+  } else if (view === 'result' && result) {
+    app.innerHTML = resultScreen(result, onlyMistakes, historyExam?.id, account);
+  } else if (view === 'history') {
+    const filtered = historyExam ? history.filter(({ examId }) => examId === historyExam.id) : history;
+    app.innerHTML = historyScreen(filtered, historyExam, account, accessMessage);
+  } else {
+    app.innerHTML = home(exams, errors, account);
+  }
+  revealScene();
+  if (!storageAvailable && !app.querySelector('.storage-notice')) {
+    app.insertAdjacentHTML('afterbegin', '<div class="storage-notice" role="status">Trình duyệt đang chặn hoặc đã hết chỗ lưu dữ liệu. Bài làm trong phiên này có thể mất khi tải lại trang.</div>');
+  }
+  if (focus?.dataset.action) {
+    [...app.querySelectorAll('[data-action]')].find((element) => element.dataset.action === focus.dataset.action && element.dataset.id === focus.dataset.id)?.focus({ preventScroll: true });
+  }
+}
+
+function navigate(page) {
+  if (page !== 'exam') stopPlayer();
+  if (page !== 'history' && page !== 'result') historyExam = undefined;
+  view = page;
+  render();
+  window.scrollTo(0, 0);
+}
+
+function tick() {
+  if (account?.role !== 'user' || !account.allowed) return;
+  const previous = store;
+  store = readStore();
+  const exam = activeExam();
+  const timed = advanceTime(store, exam, Date.now());
+  if (timed !== store) {
+    store = writeStore(timed);
+    if (timed.history[0]?.id !== previous.history[0]?.id) syncResults();
+  }
+  const attempt = store.active;
+  if (view !== 'exam') {
+    if (store !== previous) render();
+    return;
+  }
+  if (!attempt) {
+    if (dialog.open) dialog.close();
+    resultId = store.history.find(({ id }) => id === visibleAttempt)?.id;
+    navigate(resultId ? 'result' : 'home');
+    return;
+  }
+  if (attempt.id !== visibleAttempt || attempt.phase !== visiblePhase) {
+    if (dialog.open) dialog.close();
+    stopPlayer();
+    readingReview = false;
+    render();
+  } else if (store !== previous || activeGroup() !== shownGroup) {
+    render({ preserveFocus: true });
+  }
+  const timer = document.querySelector('#timer');
+  if (timer) {
+    const remaining = secondsLeft();
+    const text = clockText(remaining);
+    if (timer.lastElementChild.textContent !== text) timer.lastElementChild.textContent = text;
+    timer.classList.toggle('time-low', remaining <= 60);
+  }
+}
+
+function syncResults() {
+  if (syncing) return syncing;
+  const owner = account?.username;
+  const pending = store.history.filter(({ ticket }) => ticket);
+  if (account?.role !== 'user' || !pending.length) return Promise.resolve();
+  syncing = (async () => {
+    for (const result of pending) {
+      if (account?.username !== owner) break;
+      const answers = Object.fromEntries(result.questions.filter(({ selected }) => selected !== null).map(({ id, selected }) => [id, selected]));
+      await accessRequest('finish', { ticket: result.ticket, answers, endedAt: result.endedAt, reason: result.reason });
+      if (account?.username !== owner) break;
+      const current = readStore();
+      store = writeStore({ ...current, history: current.history.map((record) => {
+        if (record.id !== result.id) return record;
+        const { ticket, ...saved } = record;
+        return saved;
+      }) });
+    }
+  })().catch((error) => {
+    if (account?.username === owner) accessMessage = `Bài làm đã lưu trên trình duyệt. Chưa đồng bộ: ${error.message}`;
+  }).finally(() => { syncing = undefined; });
+  return syncing;
+}
+
+async function refreshHistory() {
+  const owner = account?.username;
+  await syncResults();
+  try {
+    const { history } = await accessRequest('history');
+    if (account?.username !== owner) return;
+    remoteHistory = history.map((result) => {
+      const exam = exams.find(({ id }) => id === result.examId);
+      const questions = new Map(exam?.listeningQuestions.concat(exam.readingQuestions).map((question) => [question.id, question]));
+      return { ...result, questions: result.questions.map((question) => ({ ...questions.get(question.id), ...question })) };
+    });
+  } catch (error) {
+    if (account?.username === owner) accessMessage ||= error.message;
+  }
+  if (account?.username === owner && view === 'history') render();
+}
+
+function applyAccount(next) {
+  if (dialog.open) dialog.close();
+  stopPlayer();
+  account = next;
+  accessMessage = '';
+  users = [];
+  selectedUser = undefined;
+  userHistory = [];
+  remoteHistory = [];
+  historyExam = undefined;
+  resultId = undefined;
+  store = useUserStore(account?.role === 'user' ? account.username : undefined);
+  view = store.active && activeExam() ? 'exam' : 'home';
+  readingReview = false;
+  render();
+  tick();
+  if (account?.role === 'user') syncResults();
+}
+
+function updateAudioStatus(status) {
+  if (status === audioStatus) return;
+  audioStatus = status;
+  const node = document.querySelector('#audio-status');
+  if (node) node.innerHTML = audioContent(status);
+}
+
+function stopPlayer() {
+  const former = player;
+  player = undefined;
+  playerId = undefined;
+  updateAudioStatus('recover');
+  if (former) {
+    former.pause();
+    former.removeAttribute('src');
+    former.load();
+    former.remove();
+  }
+}
+
+function playListening() {
+  const attempt = store.active;
+  const exam = activeExam();
+  if (!exam || attempt.phase !== 'listening') return;
+  const source = exam.localMedia ? currentPaperFiles(exam)?.audio : exam.audio;
+  if (!source) return showPaperSelection();
+  if (!player || playerId !== attempt.id || audioStatus === 'error') {
+    stopPlayer();
+    const audio = new Audio();
+    audio.hidden = true;
+    document.body.append(audio);
+    player = audio;
+    playerId = attempt.id;
+    audio.preload = 'auto';
+    audio.addEventListener('loadedmetadata', () => {
+      if (player !== audio) return;
+      const elapsed = (Date.now() - attempt.startedAt) / 1000;
+      if (elapsed >= audio.duration) completeListening(attempt.id, attempt.startedAt + Math.ceil(audio.duration * 1000));
+      else if (elapsed > 1) audio.currentTime = elapsed;
+    });
+    audio.addEventListener('playing', () => { if (player === audio) updateAudioStatus('playing'); });
+    audio.addEventListener('waiting', () => { if (player === audio) updateAudioStatus('loading'); });
+    audio.addEventListener('pause', () => { if (player === audio && !audio.ended) updateAudioStatus('recover'); });
+    audio.addEventListener('error', () => { if (player === audio) updateAudioStatus('error'); });
+    audio.addEventListener('ended', () => { if (player === audio) completeListening(attempt.id, Date.now()); });
+    audio.src = source;
+  }
+  const audio = player;
+  if (audio.readyState >= 1 && audio.paused && audio.currentTime > 0) {
+    audio.currentTime = Math.min(audio.duration, Math.max(audio.currentTime, (Date.now() - attempt.startedAt) / 1000));
+  }
+  updateAudioStatus('loading');
+  audio.play().catch((error) => {
+    if (player === audio) updateAudioStatus(error.name === 'NotAllowedError' ? 'blocked' : 'error');
+  });
+}
+
+function completeListening(id, at) {
+  const current = readStore();
+  if (current.active?.id !== id || current.active.phase !== 'listening') return;
+  const exam = exams.find(({ id }) => id === current.active.examId);
+  const next = { ...current, active: beginReading(current.active, exam, Math.min(at, current.active.deadline)) };
+  store = writeStore(advanceTime(next, exam, Date.now()));
+  if (dialog.open) dialog.close();
+  stopPlayer();
+  if (store.active) {
+    render();
+    window.scrollTo(0, 0);
+  } else {
+    syncResults();
+    resultId = id;
+    navigate('result');
+  }
+}
+
+function openDialog(title, body) {
+  dialog.innerHTML = `<div class="dialog-heading"><h2 id="dialog-title">${title}</h2><button type="button" class="icon-button" data-action="close" aria-label="Đóng">${icon('close')}</button></div>${body}`;
+  if (!dialog.open) dialog.showModal();
+}
+
+const soundBlock = `<div class="sound-check"><button type="button" class="button secondary" data-action="play-sample">${icon('volume', 18)}Phát âm thanh mẫu</button><span id="sample-status" role="status"></span></div>`;
+
+function trySound() {
+  if (!demoSound) demoSound = new Audio('/media/sound-check.wav');
+  const status = dialog.querySelector('#sample-status');
+  demoSound.currentTime = 0;
+  demoSound.onended = () => { if (status) status.textContent = 'Đã phát xong.'; };
+  demoSound.play().then(() => { if (status) status.textContent = 'Đang phát…'; }).catch(() => { if (status) status.textContent = 'Không phát được âm thanh mẫu.'; });
+}
+
+function stopSample() {
+  demoSound?.pause();
+}
+
+dialog.addEventListener('close', stopSample);
+dialog.addEventListener('submit', async (event) => {
+  const form = event.target;
+  if (form.id !== 'start-form' && form.id !== 'paper-restore-form') return;
+  event.preventDefault();
+  if (account?.role !== 'user' || !account.allowed) return;
+  const exam = exams.find(({ id }) => id === selectedExam);
+  if (!exam) return;
+  const fields = new FormData(form);
+  if (exam.localMedia && !currentPaperFiles(exam)) {
+    const status = form.querySelector('.file-message');
+    const submit = form.querySelector('[type="submit"]');
+    submit.disabled = true;
+    status.textContent = 'Đang kiểm tra hai tệp…';
+    try {
+      await selectPaperFiles(exam, fields);
+    } catch (error) {
+      status.textContent = error.message;
+      submit.disabled = false;
+      return;
+    }
+    if (!dialog.open || !form.isConnected) return;
+  }
+  store = readStore();
+  if (form.id === 'paper-restore-form') {
+    dialog.close();
+    if (store.active?.examId === exam.id) {
+      navigate('exam');
+      if (store.active.phase === 'listening') playListening();
+    }
+    return;
+  }
+  if (store.active && store.active.id !== form.dataset.activeAttempt) {
+    await prepare(exam.id);
+    return;
+  }
+  const previousExam = activeExam();
+  if (store.active && !previousExam) {
+    openDialog('Chưa thể bắt đầu bài mới', '<p>Đề của bài đang làm chưa tải được. Bài đang làm vẫn được lưu trên trình duyệt này.</p><div class="dialog-actions"><button class="button secondary" data-action="close">Đóng</button></div>');
+    return;
+  }
+  const owner = account.username;
+  const submitButton = form.querySelector('[type="submit"]');
+  const status = form.querySelector('.start-status');
+  submitButton.disabled = true;
+  let issued;
+  try {
+    issued = await accessRequest('start', { examId: exam.id });
+  } catch (error) {
+    status.textContent = error.message;
+    submitButton.disabled = false;
+    return;
+  }
+  if (!dialog.open || !form.isConnected || account?.username !== owner) return;
+  store = readStore();
+  if (store.active && store.active.id !== form.dataset.activeAttempt) {
+    await prepare(exam.id);
+    return;
+  }
+  const timed = advanceTime(store, previousExam, issued.startedAt);
+  const saved = timed.active ? finishAttempt(timed, previousExam, issued.startedAt, 'restarted') : timed;
+  const next = newAttempt(exam, owner, issued.startedAt);
+  store = writeStore({ ...saved, active: { ...next, id: issued.id, ticket: issued.ticket } });
+  syncResults();
+  stopSample();
+  dialog.close();
+  readingReview = false;
+  navigate('exam');
+  playListening();
+});
+
+const paperInputs = (exam) => `<div class="paper-file-fields"><label for="paper-pdf">${escape(exam.media.document.name)}</label><input type="file" id="paper-pdf" name="document" accept="application/pdf,.pdf" required><label for="paper-mp3">${escape(exam.media.audio.name)}</label><input type="file" id="paper-mp3" name="audio" accept="audio/mpeg,.mp3" required><p class="file-message" role="status"></p></div>`;
+
+function showPaperSelection() {
+  const exam = activeExam();
+  if (!exam?.localMedia) return;
+  selectedExam = exam.id;
+  openDialog(`Mở tệp của ${escape(exam.title)}`, `<p>Chọn PDF và MP3 gốc để tiếp tục bài đang làm. Tệp được đọc trên trình duyệt này.</p><form id="paper-restore-form">${paperInputs(exam)}<div class="dialog-actions"><button class="button primary" type="submit">Tiếp tục bài thi</button></div></form>`);
+}
+
+async function prepare(id) {
+  const exam = exams.find((item) => item.id === id);
+  if (!exam) return;
+  selectedExam = id;
+  if (exam.localMedia && !currentPaperFiles(exam)) {
+    await loadPaperFiles(exam);
+    if (selectedExam !== id || view !== 'home') return;
+  }
+  const unfinished = readStore().active;
+  const notice = unfinished ? `<p class="notice">Khi bắt đầu lượt mới, bài đang làm (${escape(unfinished.title)}) sẽ được lưu vào lịch sử dưới dạng bài dở.</p>` : '';
+  const resume = unfinished ? '<button class="button secondary" type="button" data-action="resume">Làm tiếp bài dở</button>' : '';
+  const duration = exam.localMedia ? `Listening ${clockText(exam.listeningSeconds)} · Reading ${exam.readingSeconds / 60} phút.` : exam.mode === 'demo' ? `Listening khoảng ${Math.ceil(exam.listeningSeconds / 60)} phút · Reading ${exam.readingSeconds / 60} phút.` : 'Listening 45 phút · Reading 75 phút.';
+  openDialog('Chuẩn bị vào thi', `<p><strong>${escape(exam.title)}</strong><br>${duration}</p>
+    ${soundBlock}<p>Audio phát một lượt. Đồng hồ bắt đầu chạy ngay khi vào thi và tiếp tục khi bạn rời trang.</p>
+    ${notice}<form id="start-form" data-active-attempt="${escape(unfinished?.id)}">${exam.localMedia && !currentPaperFiles(exam) ? `<p>Chọn hai tệp gốc để làm bài trên trình duyệt này.</p>${paperInputs(exam)}` : ''}<p class="start-status access-message" role="status"></p><div class="dialog-actions"><button class="button secondary" type="button" data-action="close">Quay lại</button>${resume}<button class="button primary" type="submit">${unfinished ? 'Lưu và bắt đầu lượt mới' : 'Bắt đầu Listening'} ${icon('arrow', 17)}</button></div></form>`);
+}
+
+function submit() {
+  const exam = activeExam();
+  if (!exam || !store.active) return;
+  resultId = store.active.id;
+  store = writeStore(finishAttempt(store, exam, Date.now(), 'submitted'));
+  syncResults();
+  if (dialog.open) dialog.close();
+  onlyMistakes = false;
+  navigate('result');
+}
+
+function showSubmitDialog() {
+  const exam = activeExam();
+  if (!exam) return;
+  const unanswered = exam.listeningQuestions.concat(exam.readingQuestions).filter(({ id }) => store.active.answers[id] === undefined).length;
+  openDialog('Nộp bài thi', `<p>${unanswered ? `Bạn còn ${unanswered} câu bỏ trống.` : 'Bạn đã trả lời tất cả câu hỏi.'} Kết quả sẽ được lưu vào lịch sử.</p><div class="dialog-actions"><button class="button secondary" data-action="close">Làm tiếp</button><button class="button primary" data-action="submit">Xác nhận nộp bài</button></div>`);
+}
+
+function jump(id) {
+  const exam = activeExam();
+  const phase = store.active?.phase;
+  if (!exam || (phase !== 'reading' && !exam.manualListening) || !exam[`${phase}Questions`].some((question) => question.id === id)) return;
+  store = writeStore({ ...store, active: { ...store.active, [`${phase}Position`]: id } });
+  render();
+  const heading = app.querySelector('.question-head h1');
+  heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+  app.querySelector('.question-panel').scrollIntoView({ block: 'nearest' });
+}
+
+async function action(event) {
+  const target = event.target.closest('button[data-action]');
+  if (!target || target.disabled) return;
+  const { action, id } = target.dataset;
+  if (action === 'switch-login') {
+    adminLogin = !adminLogin;
+    accessMessage = '';
+    return render();
+  }
+  if (action === 'logout' || action === 'refresh-access' || action === 'access-toggle' || action === 'access-history') {
+    target.disabled = true;
+    accessMessage = '';
+    try {
+      if (action === 'logout') {
+        await syncResults();
+        await accessRequest('logout');
+        adminLogin = false;
+        applyAccount(null);
+      } else if (account?.role === 'admin') {
+        if (action === 'access-history') {
+          ({ history: userHistory } = await accessRequest('user-history', { username: id }));
+          selectedUser = id;
+        } else {
+          const request = action === 'access-toggle' ? accessRequest('set-access', { username: id, allowed: target.dataset.allowed === 'true' }) : accessRequest('users');
+          ({ users } = await request);
+        }
+        render();
+        if (action === 'access-history') document.querySelector('#admin-history')?.scrollIntoView({ block: 'nearest' });
+      } else if (action === 'refresh-access') {
+        const status = await accessRequest('status');
+        applyAccount(status.account);
+      }
+    } catch (error) {
+      if (error.status === 401) applyAccount(null);
+      accessMessage = error.message;
+      render();
+    } finally {
+      target.disabled = false;
+    }
+    return;
+  }
+  if (account?.role !== 'user' || !account.allowed) return;
+  tick();
+  switch (action) {
+    case 'home': navigate('home'); break;
+    case 'history':
+      accessMessage = '';
+      historyExam = exams.find((exam) => exam.id === id);
+      navigate('history');
+      await refreshHistory();
+      break;
+    case 'prepare': await prepare(id); break;
+    case 'close': dialog.close(); break;
+    case 'sound': openDialog('Kiểm tra âm thanh', `<p>Đeo tai nghe và phát thử để điều chỉnh âm lượng trước khi vào thi.</p>${soundBlock}`); break;
+    case 'play-sample': trySound(); break;
+    case 'resume': {
+      if (!store.active || !activeExam()) break;
+      if (activeExam().localMedia && !currentPaperFiles(activeExam())) {
+        const attemptId = store.active.id;
+        await loadPaperFiles(activeExam());
+        tick();
+        if (store.active?.id !== attemptId) break;
+      }
+      if (dialog.open) dialog.close();
+      navigate('exam');
+      if (activeExam().localMedia && !currentPaperFiles(activeExam())) { showPaperSelection(); break; }
+      if (store.active.phase === 'listening') playListening();
+      break;
+    }
+    case 'resume-audio': if (view === 'exam') playListening(); break;
+    case 'test-reading': {
+      const exam = activeExam();
+      if (localReadingTest && view === 'exam' && store.active?.phase === 'listening'
+          && exam?.manualListening && activeGroup() === exam.listening.at(-1)) {
+        completeListening(store.active.id, Date.now());
+      }
+      break;
+    }
+    case 'choose-paper': if (view === 'exam') showPaperSelection(); break;
+    case 'leave':
+      if (view === 'exam') openDialog('Rời phòng thi', '<p>Đồng hồ vẫn chạy khi bạn rời phòng. Bạn có thể quay lại làm tiếp hoặc nộp bài để lưu kết quả hiện tại.</p><div class="dialog-actions"><button class="button secondary" data-action="confirm-submit">Nộp bài</button><button class="button primary" data-action="leave-home">Về danh sách</button></div>');
+      break;
+    case 'leave-home': dialog.close(); navigate('home'); break;
+    case 'confirm-submit': if (view === 'exam') showSubmitDialog(); break;
+    case 'submit': if (view === 'exam') submit(); break;
+    case 'jump': jump(Number(id)); break;
+    case 'review-nav': {
+      readingReview = true;
+      render();
+      const filter = app.querySelector('[data-action="toggle-review"]');
+      filter?.focus();
+      break;
+    }
+    case 'mark': {
+      if (store.active?.phase !== 'reading') break;
+      const attempt = store.active;
+      store = writeStore({ ...store, active: { ...attempt, marked: { ...attempt.marked, [id]: !attempt.marked[id] } } });
+      render({ preserveFocus: true });
+      break;
+    }
+    case 'result': resultId = id; onlyMistakes = false; navigate('result'); break;
+  }
+}
+
+app.addEventListener('click', action);
+app.addEventListener('submit', async (event) => {
+  const form = event.target;
+  if (form.id !== 'access-form' && form.id !== 'allow-form') return;
+  event.preventDefault();
+  const fields = new FormData(form);
+  const submitButton = form.querySelector('button[type="submit"]');
+  submitButton.disabled = true;
+  const username = fields.get('username');
+  try {
+    if (form.id === 'access-form') {
+      const admin = form.dataset.admin === 'true';
+      const status = await accessRequest(admin ? 'admin-login' : 'login', { username, ...(admin ? { password: fields.get('password') } : {}) });
+      applyAccount(status.account);
+      if (account.role === 'admin') {
+        ({ users } = await accessRequest('users'));
+        render();
+      }
+    } else {
+      ({ users } = await accessRequest('set-access', { username, allowed: true }));
+      accessMessage = 'Đã cấp quyền làm bài.';
+      render();
+    }
+  } catch (error) {
+    const status = form.querySelector('.access-message');
+    if (form.isConnected && status) status.textContent = error.message;
+    else {
+      accessMessage = error.message;
+      render();
+    }
+  } finally {
+    submitButton.disabled = false;
+  }
+});
+dialog.addEventListener('click', action);
+app.addEventListener('change', ({ target }) => {
+  if (target.dataset.action === 'toggle-review') {
+    readingReview = target.checked;
+    render({ preserveFocus: true });
+  } else if (target.dataset.action === 'toggle-mistakes') {
+    onlyMistakes = target.checked;
+    render({ preserveFocus: true });
+  } else if (target.matches('input[type="radio"]')) {
+    const id = Number(target.name.replace('question-', ''));
+    const value = Number(target.value);
+    const phase = store.active?.phase;
+    tick();
+    if (view !== 'exam' || !store.active || store.active.phase !== phase) return;
+    const question = activeGroup()?.questions.find((question) => question.id === id);
+    if (!question || question.options[value] === undefined) return;
+    const attempt = store.active;
+    store = writeStore({ ...store, active: { ...attempt, answers: { ...attempt.answers, [id]: value } } });
+    render();
+    const selected = app.querySelector(`input[name="question-${id}"][value="${value}"]`);
+    selected?.closest('.option').classList.add('choice-feedback');
+    selected?.focus({ preventScroll: true });
+  }
+});
+
+app.innerHTML = '<main class="container subpage"><p role="status">Đang tải phòng thi…</p></main>';
+try {
+  const [catalog, structured] = await Promise.all([loadCatalog(), Promise.all(paperExams.map(async (exam) => {
+    const [prepared] = await Promise.all([loadPaperContent(exam), loadPaperFiles(exam)]);
+    return prepared;
+  }))]);
+  ({ exams, errors } = catalog);
+  exams.push(...structured);
+} catch (error) {
+  errors = [error.message];
+  exams.push(...paperExams);
+}
+try {
+  const { account: current } = await accessRequest('status');
+  applyAccount(current);
+  if (account?.role === 'admin') {
+    ({ users } = await accessRequest('users'));
+    render();
+  }
+} catch (error) {
+  accessMessage = error.message;
+  render();
+}
+setInterval(tick, 250);
+window.addEventListener('storage', tick);
+document.addEventListener('visibilitychange', () => {
+  tick();
+  if (!document.hidden) syncResults();
+});
+window.addEventListener('online', syncResults);
