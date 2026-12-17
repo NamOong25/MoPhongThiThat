@@ -20,7 +20,7 @@ Chạy `npm run build` để tạo trang tĩnh trong `dist/`. Chạy `npm run pr
 - Thử âm lượng trước khi vào thi. Bài thi thật định dạng đầy đủ có 100 câu Listening trong 45 phút và 100 câu Reading trong 75 phút. Bài trải nghiệm dùng thời lượng Listening theo file mẫu và 5 phút Reading.
 - Listening tự hiển thị từng nhóm câu theo mốc audio. Khi audio kết thúc hoặc hết giờ Listening, hệ thống chuyển sang Reading. Trong Reading, người làm bài có thể quay lại câu trước, đánh dấu và lọc câu bỏ trống trong bảng câu hỏi. Hết giờ Reading thì bài tự nộp.
 - Bấm **Nộp bài** trong phòng thi để xem kết quả và về danh sách đề. Nếu tải lại hoặc đóng trang, hệ thống chốt bài theo các câu đã trả lời và lưu tạm trên trình duyệt khi cần đồng bộ.
-- Sau khi nộp bài, người thi xem số câu đúng của từng kỹ năng và các đáp án đã chọn. Admin xem kết quả đã đồng bộ trong mục quản trị username.
+- Sau khi nộp bài, người thi xem số câu đúng của từng kỹ năng và các đáp án đã chọn. Tab **Lịch sử** trên thanh điều hướng mở lại các bài đã nộp. Admin xem kết quả đã đồng bộ trong mục quản trị username.
 
 ## Thêm đề đầy đủ khi có dữ liệu
 

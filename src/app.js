@@ -7,7 +7,7 @@ import { loadPaperContent } from './paper-content.js';
 import { currentPaperFiles, loadPaperFiles, selectPaperFiles } from './paper-files.js';
 import { renderPaperPdf } from './paper-pdf.js';
 import { advanceTime, beginReading, clockText, finishAttempt, groupAt, newAttempt, readStore, reserveExam, storageAvailable, useUserStore, writeStore } from './session.js';
-import { audioContent, escape, examScreen, home, resultScreen } from './views.js';
+import { audioContent, escape, examScreen, historyScreen, home, resultScreen } from './views.js';
 
 const app = document.querySelector('#app');
 const dialog = document.querySelector('#dialog');
@@ -34,6 +34,7 @@ let accessMessage = '';
 let users = [];
 let selectedUser;
 let userHistory = [];
+let remoteHistory = [];
 let releaseExam;
 let syncing;
 let renderedScene;
@@ -64,7 +65,7 @@ function render({ preserveFocus = false } = {}) {
     return;
   }
   const focus = preserveFocus ? document.activeElement : null;
-  const result = view === 'result' ? store.history.find(({ id }) => id === resultId) : undefined;
+  const result = view === 'result' ? store.history.find(({ id }) => id === resultId) ?? remoteHistory.find(({ id }) => id === resultId) : undefined;
   if (view === 'exam' && store.active && activeExam()) {
     const previousQuestion = app.querySelector('.question')?.dataset.question;
     const canPreservePdf = visibleAttempt === store.active.id && visiblePhase === store.active.phase;
@@ -94,6 +95,11 @@ function render({ preserveFocus = false } = {}) {
     if (question && question.dataset.question !== previousQuestion) question.closest('.question-items').classList.add('question-enter');
   } else if (view === 'result' && result) {
     app.innerHTML = resultScreen(result, onlyMistakes, account);
+  } else if (view === 'history') {
+    const entries = new Map(remoteHistory.map((result) => [result.id, result]));
+    for (const result of store.history) entries.set(result.id, result);
+    const history = [...entries.values()].sort((a, b) => b.endedAt - a.endedAt);
+    app.innerHTML = historyScreen(history, account, accessMessage);
   } else {
     app.innerHTML = home(exams, errors, account, Boolean(store.active));
   }
@@ -200,6 +206,25 @@ function syncResults() {
   return syncing;
 }
 
+async function refreshHistory() {
+  const owner = account;
+  await syncResults();
+  if (account !== owner) return;
+  try {
+    const { history } = await accessRequest('history');
+    if (account !== owner) return;
+    remoteHistory = history.map((result) => {
+      const exam = exams.find(({ id }) => id === result.examId);
+      if (!exam) return result;
+      const questions = new Map([...exam.listeningQuestions, ...exam.readingQuestions].map((question) => [question.id, question]));
+      return { ...result, questions: result.questions.map((question) => ({ ...questions.get(question.id), ...question })) };
+    });
+  } catch (error) {
+    if (account === owner) accessMessage ||= error.message;
+  }
+  if (account === owner && view === 'history') render();
+}
+
 function closeInterruptedAttempt() {
   const exam = activeExam();
   if (!exam) return;
@@ -219,6 +244,7 @@ async function applyAccount(next) {
   users = [];
   selectedUser = undefined;
   userHistory = [];
+  remoteHistory = [];
   resultId = undefined;
   store = useUserStore(account?.role === 'user' ? account.username : undefined);
   view = 'home';
@@ -473,6 +499,18 @@ async function action(event) {
   tick();
   switch (action) {
     case 'home': navigate('home'); break;
+    case 'history':
+      if (view === 'exam') break;
+      accessMessage = '';
+      navigate('history');
+      await refreshHistory();
+      break;
+    case 'view-result':
+      if (view !== 'history') break;
+      resultId = id;
+      onlyMistakes = false;
+      navigate('result');
+      break;
     case 'prepare': await prepare(id); break;
     case 'close': dialog.close(); break;
     case 'sound': openDialog('Kiểm tra âm thanh', `<p>Đeo tai nghe và phát thử để điều chỉnh âm lượng trước khi vào thi.</p>${soundBlock}`); break;

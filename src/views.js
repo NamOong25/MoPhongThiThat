@@ -11,8 +11,12 @@ const dateFormat = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'medium', timeS
 const brand = (button = true) => `<${button ? 'button class="brand" data-action="home"' : 'div class="brand"'}><span class="brand-icon">${icon('logo', 22)}</span><span>TOEIC <span class="brand-subtitle">Phòng thi</span></span></${button ? 'button' : 'div'}>`;
 const button = (text, action, variant = 'primary', symbol = '', id) => `<button type="button" class="button ${variant}" data-action="${action}"${id ? ` data-id="${escape(id)}"` : ''}>${symbol ? icon(symbol, 17) : ''}${text}</button>`;
 
-function header(account) {
+function header(account, active = 'home') {
   return `<header class="topbar"><div class="header-inner">${brand()}
+    <nav aria-label="Điều hướng">
+      <button type="button" class="nav-tab ${active === 'home' ? 'active' : ''}" data-action="home" ${active === 'home' ? 'aria-current="page"' : ''}>${icon('grid', 17)}Đề thi</button>
+      <button type="button" class="nav-tab ${active === 'history' ? 'active' : ''}" data-action="history" ${active === 'history' ? 'aria-current="page"' : ''}>${icon('history', 17)}Lịch sử</button>
+    </nav>
     <div class="account-actions">${button('Kiểm tra âm thanh', 'sound', 'secondary sound-button', 'headphones')}
       ${account ? button('Đăng xuất', 'logout', 'secondary compact', 'logout') : ''}
     </div>
@@ -143,11 +147,24 @@ const overview = (result) => {
   return { correct: listening.correct + reading.correct, total: listening.total + reading.total, blank: listening.total + reading.total - listening.answered - reading.answered };
 };
 
+export function historyScreen(history, account, message) {
+  const statuses = { restarted: 'Bài dở', interrupted: 'Tự nộp khi rời trang', timeout: 'Tự nộp khi hết giờ' };
+  return `${header(account, 'history')}<main class="container subpage" data-scene="history">
+    <div class="section-heading"><h1>Lịch sử làm bài</h1></div>
+    ${message ? `<p class="notice" role="status">${escape(message)}</p>` : ''}
+    ${history.length ? `<section class="panel table-panel"><div class="table-scroll"><table><thead><tr><th>Đề thi</th><th>Thời điểm nộp</th><th>Số câu đúng</th><th></th></tr></thead><tbody>${history.map((result) => {
+      const { correct, total } = overview(result);
+      const status = statuses[result.reason];
+      return `<tr><td><strong>${escape(result.title)}</strong>${status ? ` <span class="tag">${status}</span>` : ''}</td><td>${dateFormat.format(result.endedAt)}</td><td><strong>${correct}/${total}</strong></td><td>${button('Xem bài', 'view-result', 'secondary compact', 'chevron', result.id)}</td></tr>`;
+    }).join('')}</tbody></table></div></section>` : '<section class="panel empty-state"><p>Chưa có bài làm đã lưu.</p></section>'}
+    </main>`;
+}
+
 export function resultScreen(result, onlyMistakes, account) {
   const summary = overview(result);
   const questions = result.questions.filter(({ selected, correct }) => !onlyMistakes || selected !== correct);
   const status = result.reason === 'timeout' ? ' · Tự nộp khi hết giờ' : result.reason === 'interrupted' ? ' · Tự nộp khi rời trang' : '';
-  return `${header(account)}<main class="container subpage" data-scene="result">${button('Về danh sách đề thi', 'home', 'secondary compact', 'left')}
+  return `${header(account, 'history')}<main class="container subpage" data-scene="result">${button('Về danh sách đề thi', 'home', 'secondary compact', 'left')}
     <div class="section-heading result-heading"><h1>Kết quả làm bài</h1><p>${escape(result.title)} · ${escape(result.candidate)} · ${dateFormat.format(result.endedAt)}${status}</p></div>
     <div class="result-summary"><div class="panel result-stat score-total"><span><i class="result-icon">${icon('target', 18)}</i>Số câu đúng</span><strong>${summary.correct}<small>/${summary.total}</small></strong><span>${summary.blank} câu bỏ trống</span></div>${['listening', 'reading'].map((key) => `<div class="panel result-stat score-${key}"><span><i class="result-icon">${icon(key === 'listening' ? 'headphones' : 'book', 18)}</i>${sections[key].name}</span><strong>${result[key].correct}<small>/${result[key].total}</small></strong><span>${result[key].answered} câu đã trả lời</span></div>`).join('')}</div>
     <section class="panel result-detail"><div class="result-detail-head"><h2>Chi tiết đáp án</h2><label class="review-filter"><input type="checkbox" data-action="toggle-mistakes" ${onlyMistakes ? 'checked' : ''}> Chỉ hiện câu sai hoặc bỏ trống</label></div><div class="table-scroll"><table><thead><tr><th>Câu</th><th>Nội dung</th><th>Bạn chọn</th><th>Đáp án</th><th>Kết quả</th></tr></thead>
