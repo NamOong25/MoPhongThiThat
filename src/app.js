@@ -410,14 +410,14 @@ const paperInputs = (exam) => `<div class="paper-file-fields"><label for="paper-
 
 async function prepare(id) {
   if (view !== 'home' || readStore().active) return;
-  const exam = exams.find((item) => item.id === id);
+  const exam = exams.find((item) => item.id === id && !item.archived);
   if (!exam) return;
   selectedExam = id;
   if (exam.localMedia && !currentPaperFiles(exam)) {
     await loadPaperFiles(exam);
     if (selectedExam !== id || view !== 'home' || readStore().active) return;
   }
-  const duration = exam.localMedia ? `Listening ${clockText(exam.listeningSeconds)} · Reading ${exam.readingSeconds / 60} phút.` : exam.mode === 'demo' ? `Listening khoảng ${Math.ceil(exam.listeningSeconds / 60)} phút · Reading ${exam.readingSeconds / 60} phút.` : 'Listening 45 phút · Reading 75 phút.';
+  const duration = exam.localMedia ? `Listening ${clockText(exam.listeningSeconds)} · Reading ${exam.readingSeconds / 60} phút.` : 'Listening 45 phút · Reading 75 phút.';
   openDialog('Chuẩn bị vào thi', `<p><strong>${escape(exam.title)}</strong><br>${duration}</p>
     ${soundBlock}<p>Audio phát một lượt. Hãy nộp bài trước khi rời phòng thi. Nếu tải lại hoặc đóng trang, bài sẽ được chốt theo các câu đã trả lời.</p>
     <form id="start-form">${exam.localMedia && !currentPaperFiles(exam) ? `<p>Chọn hai tệp gốc để làm bài trên trình duyệt này.</p>${paperInputs(exam)}` : ''}<p class="start-status access-message" role="status"></p><div class="dialog-actions"><button class="button secondary" type="button" data-action="close">Quay lại</button><button class="button primary" type="submit">Bắt đầu Listening ${icon('arrow', 17)}</button></div></form>`);

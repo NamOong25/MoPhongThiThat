@@ -18,7 +18,7 @@ function header(account, active = 'home') {
       <button type="button" class="nav-tab ${active === 'history' ? 'active' : ''}" data-action="history" ${active === 'history' ? 'aria-current="page"' : ''}>${icon('history', 17)}Lịch sử</button>
     </nav>
     <div class="account-actions">${button('Kiểm tra âm thanh', 'sound', 'secondary sound-button', 'headphones')}
-      ${account ? button('Đăng xuất', 'logout', 'secondary compact', 'logout') : ''}
+      ${account ? `<div class="account-identity"><span class="account-name">${escape(account.username)}</span>${button('Đăng xuất', 'logout', 'secondary compact', 'logout')}</div>` : ''}
     </div>
   </div></header>`;
 }
@@ -53,23 +53,23 @@ function standardCard() {
 }
 
 function examCard(exam, unavailable) {
-  const demo = exam.mode === 'demo';
-  return `<article class="panel exam-card" data-spotlight><span class="exam-card-icon ${demo ? '' : 'full-icon'}">${icon(demo ? 'file' : 'papers', 25)}</span>
-    <div class="exam-card-body"><div class="card-title"><h3>${escape(exam.title)}</h3><span class="tag ${demo ? 'tag-demo' : ''}">${demo ? 'Đề mẫu' : 'Đủ 200 câu'}</span></div>
-    <p>${exam.localMedia ? `${exam.paper ? 'Đề PDF' : 'Đề văn bản và hình ảnh'}, audio gốc và chấm điểm hai kỹ năng.` : demo ? 'Thử đủ 7 Part với câu hỏi mẫu và audio nghe.' : 'Bài thi Listening &amp; Reading với thời lượng đầy đủ.'}</p>
-    <div class="card-meta"><span>${icon('file', 15)}${exam.listeningQuestions.length + exam.readingQuestions.length} câu</span><span>${icon('clock', 15)}${demo || exam.localMedia ? `Khoảng ${Math.ceil((exam.listeningSeconds + exam.readingSeconds) / 60)} phút` : '120 phút'}</span></div></div>
+  return `<article class="panel exam-card" data-spotlight><span class="exam-card-icon full-icon">${icon('papers', 25)}</span>
+    <div class="exam-card-body"><div class="card-title"><h3>${escape(exam.title)}</h3><span class="tag">Đủ 200 câu</span></div>
+    <p>${exam.localMedia ? `${exam.paper ? 'Đề PDF' : 'Đề văn bản và hình ảnh'}, audio gốc và chấm điểm hai kỹ năng.` : 'Bài thi Listening &amp; Reading với thời lượng đầy đủ.'}</p>
+    <div class="card-meta"><span>${icon('file', 15)}${exam.listeningQuestions.length + exam.readingQuestions.length} câu</span><span>${icon('clock', 15)}${exam.localMedia ? `Khoảng ${Math.ceil((exam.listeningSeconds + exam.readingSeconds) / 60)} phút` : '120 phút'}</span></div></div>
     <div class="exam-card-actions">
       <button type="button" class="button primary" data-action="prepare" data-id="${escape(exam.id)}" ${unavailable ? 'disabled' : ''}>${icon('play', 17)}Bắt đầu làm</button>
     </div></article>`;
 }
 
 export function home(exams, errors, account, unfinished) {
+  const available = exams.filter((exam) => !exam.archived);
   return `${header(account)}<main class="container home" data-scene="home">${hero()}<section id="exams" class="exam-list" aria-labelledby="exam-list-title">
     <div class="section-heading"><h2 id="exam-list-title">Danh sách đề thi</h2><p>Chọn một đề để bắt đầu làm bài.</p></div>
     <div class="home-columns"><div class="cards">${errors.map((error) => `<p class="notice">${escape(error)}</p>`).join('')}
     ${unfinished ? '<p class="notice" role="status">Bạn có bài thi chưa nộp. Hãy nộp bài trong tab đang làm, hoặc tải lại trang này nếu tab đó đã đóng.</p>' : ''}
-    ${exams.map((exam) => examCard(exam, unfinished)).join('')}
-    ${exams.some(({ mode }) => mode === 'full') ? '' : `<article class="panel exam-card upcoming"><span class="exam-card-icon full-icon">${icon('lock', 22)}</span><div class="exam-card-body"><div class="card-title"><h3>Đề thi đầy đủ</h3></div><p>Chờ bổ sung đề thi và audio Listening.</p><div class="card-meta"><span>${icon('file', 15)}200 câu</span><span>${icon('clock', 15)}120 phút</span></div></div><span class="tag">Chưa có đề</span></article>`}
+    ${available.map((exam) => examCard(exam, unfinished)).join('')}
+    ${available.length ? '' : `<article class="panel exam-card upcoming"><span class="exam-card-icon full-icon">${icon('lock', 22)}</span><div class="exam-card-body"><div class="card-title"><h3>Đề thi đầy đủ</h3></div><p>Chờ bổ sung đề thi và audio Listening.</p><div class="card-meta"><span>${icon('file', 15)}200 câu</span><span>${icon('clock', 15)}120 phút</span></div></div><span class="tag">Chưa có đề</span></article>`}
     </div>${standardCard()}</div>
   </section></main><footer class="container footer"><span>TOEIC Phòng thi</span><span>Luyện thi Listening &amp; Reading</span></footer>`;
 }

@@ -174,6 +174,7 @@ async function dispatch(body, request, response, secret, data) {
   if (action === 'start') {
     if (!await allowed(session.username)) throw new RequestError(403, 'Admin chưa cấp quyền làm bài cho username này.');
     const exam = await examById(body.examId);
+    if (exam.archived) throw new RequestError(404, 'Đề thi này đã ngừng mở lượt mới.');
     const startedAt = Date.now();
     const id = randomUUID();
     const ticket = sign({ type: 'attempt', username: session.username, id, examId: exam.id, startedAt, expires: startedAt + day * 1000 * 30 }, secret);

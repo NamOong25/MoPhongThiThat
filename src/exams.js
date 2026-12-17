@@ -17,6 +17,7 @@ const demo = {
   id: 'demo-v1',
   title: 'Đề trải nghiệm',
   mode: 'demo',
+  archived: true,
   readingSeconds: 300,
   audio: '/media/demo-listening.wav',
   groups: [

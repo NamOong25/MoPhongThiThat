@@ -1,6 +1,6 @@
 # TOEIC Phòng thi
 
-Website mô phỏng TOEIC Listening & Reading trên máy tính. Giao diện và câu hỏi trải nghiệm do dự án tự xây dựng. Bản trải nghiệm có 12 câu, đủ 7 Part và một bản audio tổng hợp ngắn.
+Website mô phỏng TOEIC Listening & Reading trên máy tính với 10 đề ETS 2022.
 
 ## Chạy trên máy
 
@@ -17,7 +17,7 @@ Chạy `npm run build` để tạo trang tĩnh trong `dist/`. Chạy `npm run pr
 
 ## Luồng làm bài
 
-- Thử âm lượng trước khi vào thi. Bài thi thật định dạng đầy đủ có 100 câu Listening trong 45 phút và 100 câu Reading trong 75 phút. Bài trải nghiệm dùng thời lượng Listening theo file mẫu và 5 phút Reading.
+- Thử âm lượng trước khi vào thi. Đề thi đầy đủ có 100 câu Listening và 100 câu Reading. Thời lượng Listening theo audio gốc, thời lượng Reading là 75 phút.
 - Listening tự hiển thị từng nhóm câu theo mốc audio. Khi audio kết thúc hoặc hết giờ Listening, hệ thống chuyển sang Reading. Trong Reading, người làm bài có thể quay lại câu trước, đánh dấu và lọc câu bỏ trống trong bảng câu hỏi. Hết giờ Reading thì bài tự nộp.
 - Bấm **Nộp bài** trong phòng thi để xem kết quả và về danh sách đề. Nếu tải lại hoặc đóng trang, hệ thống chốt bài theo các câu đã trả lời và lưu tạm trên trình duyệt khi cần đồng bộ.
 - Sau khi nộp bài, người thi xem số câu đúng của từng kỹ năng và các đáp án đã chọn. Tab **Lịch sử** trên thanh điều hướng mở lại các bài đã nộp. Admin xem kết quả đã đồng bộ trong mục quản trị username.
@@ -30,7 +30,7 @@ Mỗi đề có 200 câu và chấm bằng hai bảng đáp án đã nhập. Đ�
 
 Trên localhost, Test 1 đọc nội dung từ `.local-exam-content/`. Các đề tiếp theo dùng thư mục `.local-exam-content-test-N/` theo số đề. Part 6 và Part 7 hiển thị các khung đoạn đọc cắt trực tiếp từ PDF, cùng với câu hỏi và lựa chọn có thể bấm. Ảnh Part 1 và hình minh họa Listening được cắt riêng. Bản thi dùng PDF trong trình duyệt khi dữ liệu văn bản cục bộ không có, với trang mở theo nhóm câu đang chọn.
 
-Khi chạy `npm run dev` hoặc `npm run preview` trên máy đã cấu hình đường dẫn tệp, chọn **Bắt đầu làm** để mở đề. Hai lệnh đọc đường dẫn trong `.local-exam-files.json` khi trình duyệt yêu cầu PDF hoặc MP3 và phục vụ tệp trên loopback. Sau khi thêm đề, tải lại trang để cập nhật danh sách. Máy khác hoặc bản deploy có thể chọn PDF và MP3 đúng đề trong hộp **Chuẩn bị vào thi**. Trình duyệt đối chiếu mã kiểm tra của tệp và có thể lưu bản cục bộ để dùng lại. PDF.js tải từ jsDelivr và xử lý PDF trong trình duyệt. Bản build `dist/` chứa phần mềm và đề trải nghiệm.
+Khi chạy `npm run dev` hoặc `npm run preview` trên máy đã cấu hình đường dẫn tệp, chọn **Bắt đầu làm** để mở đề. Hai lệnh đọc đường dẫn trong `.local-exam-files.json` khi trình duyệt yêu cầu PDF hoặc MP3 và phục vụ tệp trên loopback. Sau khi thêm đề, tải lại trang để cập nhật danh sách. Máy khác hoặc bản deploy có thể chọn PDF và MP3 đúng đề trong hộp **Chuẩn bị vào thi**. Trình duyệt đối chiếu mã kiểm tra của tệp và có thể lưu bản cục bộ để dùng lại. PDF.js tải từ jsDelivr và xử lý PDF trong trình duyệt. Bản build `dist/` bao gồm các tệp đề nằm trong `public/local-exam/`.
 
 ### Đề khác
 
