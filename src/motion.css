@@ -1,13 +1,12 @@
 /* Only the chosen option and playback indicator move during a test. */
 @media (hover: hover) {
-  .nav-tab:hover, .access-link:hover, .help-link:hover { color: var(--blue); }
-  .button.primary:hover:not(:disabled), .button.start:hover:not(:disabled) { background: var(--deep); box-shadow: 0 7px 16px -5px #144ce85e; color: white; }
-  .button.secondary:hover:not(:disabled,.marked), .icon-button:hover { background: var(--pale); color: var(--deep); border-color: #b9cffa; }
-  .button.logout:hover { color: var(--danger); background: #fff0f1; }
-  .option:hover:not(:has(input:checked)), .q-number:not(.answered):hover { background: #f3f7ff; border-color: #97b8ff; }
-  .exam-card:hover { box-shadow: 0 13px 29px -8px #12398024; border-color: #bed1fa; }
+  .nav-tab:hover, .access-link:hover, .help-link:hover { color: var(--accent); }
+  .button.primary:hover:not(:disabled), .exam-card:hover .start:not(:disabled) { background: #d02440; box-shadow: 0 6px 22px -5px #cc163b80, inset 0 1px #ffffff30; color: white; }
+  .button.secondary:hover:not(:disabled,.marked), .icon-button:hover { background: var(--blue-dim); color: var(--ink); border-color: var(--focus); }
+  .button.logout:hover { color: var(--danger); background: var(--accent-dim); }
+  .option:hover:not(:has(input:checked)), .q-number:not(.answered):hover { background: var(--raised); border-color: var(--focus); }
+  .exam-card:hover { box-shadow: 0 12px 30px -8px #000a19b3; border-color: #52739c; }
   .exam-card.spotlight-active::before { opacity: 1; }
-  .exam-card:hover .start:not(:disabled) { background: var(--blue); color: white; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .button, .icon-button, .access-link, .help-link, .input-shell, .nav-tab, .option, .q-number {
@@ -17,7 +16,7 @@
   .button .icon, .access-link .icon, .brand img { transition: transform .32s var(--ease); }
   .button:active:not(:disabled,.start), .icon-button:active { transform: scale(.975); }
   .access-form .primary { position: relative; overflow: hidden; }
-  .access-form .primary::before { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 30%, #ffffff30, transparent 70%); translate: -105% 0; pointer-events: none; }
+  .access-form .primary::before { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 30%, #ffffff1a, transparent 70%); translate: -105% 0; pointer-events: none; }
   .access-form .primary:disabled .icon { animation: nudge .55s ease-in-out infinite alternate; }
   .scene-enter .access-panel > *, .scene-enter .hero-copy > *, .scene-enter .exam-card,
   .subpage.scene-enter > :not(.result-summary), .scene-enter .result-stat {
