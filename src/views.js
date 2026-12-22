@@ -32,7 +32,7 @@ function header(account, active = 'home') {
 
 export const titleAccent = (text) => `<span class="accent">${text}<svg aria-hidden="true" viewBox="0 0 150 12" preserveAspectRatio="none"><path pathLength="1" d="M3 9Q69 -1 147 5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="5"/></svg></span>`;
 
-export function heroArtwork(photo = 'library-study.jpg') {
+export function heroArtwork(photo = 'login-collage.webp') {
   return `<div class="sky" aria-hidden="true"><img src="/studio/${photo}" alt="" fetchpriority="high">
     <div class="sunlight"></div><i></i><i></i><i></i><i></i></div>`;
 }
