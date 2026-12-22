@@ -1,0 +1,81 @@
+/* Only the chosen option and playback indicator move during a test. */
+@media (hover: hover) {
+  .nav-tab:hover, .access-link:hover, .help-link:hover { color: var(--blue); }
+  .button.primary:hover:not(:disabled), .button.start:hover:not(:disabled) { background: var(--deep); box-shadow: 0 7px 16px -5px #144ce85e; color: white; }
+  .button.secondary:hover:not(:disabled,.marked), .icon-button:hover { background: var(--pale); color: var(--deep); border-color: #b9cffa; }
+  .button.logout:hover { color: var(--danger); background: #fff0f1; }
+  .option:hover:not(:has(input:checked)), .q-number:not(.answered):hover { background: #f3f7ff; border-color: #97b8ff; }
+  .exam-card:hover { box-shadow: 0 13px 29px -8px #12398024; border-color: #bed1fa; }
+  .exam-card.spotlight-active::before { opacity: 1; }
+  .exam-card:hover .start:not(:disabled) { background: var(--blue); color: white; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .button, .icon-button, .access-link, .help-link, .input-shell, .nav-tab, .option, .q-number {
+    transition: color .18s, background-color .18s, border-color .18s, box-shadow .25s, transform .24s var(--ease);
+  }
+  .nav-tab::after { transition: scale .35s var(--ease); }
+  .button .icon, .access-link .icon, .brand img { transition: transform .32s var(--ease); }
+  .button:active:not(:disabled,.start), .icon-button:active { transform: scale(.975); }
+  .access-form .primary { position: relative; overflow: hidden; }
+  .access-form .primary::before { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 30%, #ffffff30, transparent 70%); translate: -105% 0; pointer-events: none; }
+  .access-form .primary:disabled .icon { animation: nudge .55s ease-in-out infinite alternate; }
+  .scene-enter .access-panel > *, .scene-enter .hero-copy > *, .scene-enter .exam-card,
+  .subpage.scene-enter > :not(.result-summary), .scene-enter .result-stat {
+    animation: rise .56s var(--ease) backwards;
+  }
+  .scene-enter :is(.access-panel, .hero-copy) > :nth-child(2), .scene-enter .result-stat:nth-child(2) { animation-delay: .05s; }
+  .scene-enter :is(.access-panel, .hero-copy) > :nth-child(3), .scene-enter .result-stat:nth-child(3) { animation-delay: .1s; }
+  .scene-enter .access-form { animation-delay: .15s; }
+  .scene-enter .access-link { animation-delay: .2s; }
+  .scene-enter .accent path { stroke-dasharray: 1; animation: draw .65s .32s var(--ease) backwards; }
+  .scene-enter[data-scene=login] .access-visual, .scene-enter .hero { animation: uncover .85s var(--ease) backwards; }
+  .scene-enter[data-scene=login] .sky img, .scene-enter .hero .sky img { animation: settle 1.35s var(--ease) backwards; }
+  .scene-enter .exam-card { animation-delay: calc(.1s + min(var(--order), 6) * .052s); }
+  .exam-card { transition: border-color .3s, box-shadow .35s, transform .4s var(--ease); }
+  .exam-card::before { transition: opacity .3s; }
+  .cover::before { transition: transform .65s var(--ease); }
+  .sunlight { transition: opacity .6s; }
+  .sky i { animation: light 4s ease-out both; }
+  .sky i:nth-of-type(2) { animation-delay: -.95s; }
+  .sky i:nth-of-type(3) { animation-delay: .6s; }
+  .sky i:nth-of-type(4) { animation-delay: -1.7s; }
+  .scene-enter .score-ring circle:last-child { animation: gauge .85s .25s var(--ease) backwards; }
+  .scene-enter .mini-score i { transform-origin: left; animation: progress .7s .18s var(--ease) backwards; }
+  .icon-signal path { transform-box: view-box; transform-origin: center; animation: meter .42s ease-in-out 9 alternate; }
+  .audio-playing .icon-signal path, .splash .icon-signal path { animation-iteration-count: infinite; }
+  .icon-signal path:nth-child(2) { animation-delay: -.3s; }
+  .icon-signal path:nth-child(3) { animation-delay: -.55s; }
+  .icon-signal path:nth-child(4) { animation-delay: -.18s; }
+  .icon-signal path:nth-child(5) { animation-delay: -.43s; }
+  .choice-feedback .letter { animation: choose .34s var(--ease); }
+  .question-enter { animation: question .18s var(--ease); }
+  dialog[open] { animation: pop .33s var(--ease); }
+  dialog[open]::backdrop { animation: dim .26s; }
+  @media (hover: hover) and (pointer: fine) {
+    .access-visual .sky, .hero .sky img { transition: transform .9s var(--ease); }
+    .spotlight-active.access-visual .sky, .spotlight-active.hero .sky img { transform: scale(1.035) translate(var(--offset-x), var(--offset-y)); }
+    button.brand:hover img { transform: translate(2px,-2px) rotate(-7deg); }
+    .button:not(:disabled):hover :is(.icon-arrow,.icon-chevron) { transform: translateX(4px); }
+    .button:not(:disabled):hover .icon-left { transform: translateX(-3px); }
+    .button:not(:disabled):hover :is(.icon-volume,.icon-headphones), .access-link:hover .icon { transform: rotate(-10deg) scale(1.08); }
+    .button:hover .icon-refresh { transform: rotate(100deg); }
+    .access-form .primary:hover::before { animation: sheen .78s var(--ease); }
+    .exam-card:hover { transform: translateY(-4px); }
+    .exam-card:hover .cover::before { transform: scale(1.09) translate(calc(var(--offset-x, 0px) * .4), calc(var(--offset-y, 0px) * .45)); }
+    .button.primary:hover:not(:disabled,:active) { transform: translateY(-2px); }
+  }
+}
+@keyframes rise { from { opacity: 0; translate: 0 13px; } }
+@keyframes uncover { from { opacity: .3; clip-path: inset(0 0 8% 0 round 24px); } to { opacity: 1; clip-path: inset(0 round 0); } }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes settle { from { scale: 1.06; } }
+@keyframes light { 0% { opacity: 0; transform: translate(0, 10px) scale(.3); } 35% { opacity: .85; } 100% { opacity: 0; transform: translate(12px,-70px) scale(.75); } }
+@keyframes sheen { to { translate: 103% 0; } }
+@keyframes progress { from { scale: 0 1; } }
+@keyframes gauge { from { stroke-dasharray: 0 100; } }
+@keyframes nudge { to { transform: translateX(6px); } }
+@keyframes meter { from { transform: scaleY(.35); } to { transform: scaleY(1); } }
+@keyframes question { from { opacity: .65; translate: 5px 0; } }
+@keyframes choose { 0% { scale: .8; } 55% { scale: 1.15; } }
+@keyframes pop { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+@keyframes dim { from { opacity: 0; } }

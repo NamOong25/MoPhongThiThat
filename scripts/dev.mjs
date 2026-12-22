@@ -34,6 +34,7 @@ async function localMediaFile(name) {
   }
 }
 const mime = {
+  '.woff2': 'font/woff2',
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml',
   '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.pdf': 'application/pdf',
@@ -50,11 +51,13 @@ const server = createServer(async (request, response) => {
     const media = /^\/local-exam\/(test-[1-9]\d*\.(?:pdf|mp3))$/.exec(path);
     const asset = /^\/local-exam\/test-([1-9]\d*)-assets\/(content\.json|[a-z0-9-]+\.jpg)$/.exec(path);
     let localFile;
-    if (media) localFile = await localMediaFile(media[1]);
-    if (asset) {
+    if (!preview && media) localFile = await localMediaFile(media[1]);
+    if (!preview && asset) {
       const directory = asset[1] === '1' ? '.local-exam-content' : `.local-exam-content-test-${asset[1]}`;
       localFile = resolve(projectRoot, directory, asset[2]);
     }
+    // A moved source folder should not hide a packaged exam.
+    if (localFile && !await stat(localFile).then(info => info.isFile(), () => false)) localFile = undefined;
     const relative = isSource ? path.slice(4) : path === '/' ? '/index.html' : path;
     const file = localFile || resolve(folder, `.${relative}`);
     if (!localFile && !file.startsWith(`${folder}${sep}`)) return response.writeHead(404).end();

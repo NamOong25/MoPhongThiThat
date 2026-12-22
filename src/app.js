@@ -1,7 +1,7 @@
 import { accessRequest, adminScreen, signInScreen, waitingScreen } from './access.js';
 import { loadCatalog } from './exams.js';
 import { icon } from './icons.js';
-import { trackSpotlight } from './motion.js';
+import { changeLayout, trackSpotlight } from './motion.js';
 import { paperExams } from './paper-exam.js';
 import { loadPaperContent } from './paper-content.js';
 import { currentPaperFiles, loadPaperFiles, selectPaperFiles } from './paper-files.js';
@@ -17,6 +17,7 @@ let exams = [];
 let errors = [];
 let store = readStore();
 let view = 'home';
+let layout = 'grid';
 let resultId;
 let demoSound;
 let player;
@@ -67,6 +68,7 @@ function render({ preserveFocus = false } = {}) {
   const focus = preserveFocus ? document.activeElement : null;
   const result = view === 'result' ? store.history.find(({ id }) => id === resultId) ?? remoteHistory.find(({ id }) => id === resultId) : undefined;
   if (view === 'exam' && store.active && activeExam()) {
+    const gridPosition = app.querySelector('.question-grid')?.scrollTop;
     const previousQuestion = app.querySelector('.question')?.dataset.question;
     const canPreservePdf = visibleAttempt === store.active.id && visiblePhase === store.active.phase;
     const previousGroup = shownGroup;
@@ -91,6 +93,18 @@ function render({ preserveFocus = false } = {}) {
     if (documentPanel) renderPaperPdf(documentPanel);
     const passage = app.querySelector('.question-media');
     if (passage && passagePosition !== undefined) passage.scrollTop = passagePosition;
+    const grid = app.querySelector('.question-grid');
+    if (grid && gridPosition !== undefined && canPreservePdf) {
+      grid.scrollTop = gridPosition;
+      const current = grid.querySelector('[aria-current]');
+      if (current && current.dataset.id !== previousQuestion) {
+        const box = current.getBoundingClientRect();
+        const viewport = grid.getBoundingClientRect();
+        if (box.top < viewport.top || box.bottom > viewport.bottom) {
+          grid.scrollTop += box.top - viewport.top - (viewport.height - box.height) / 2;
+        }
+      }
+    }
     const question = app.querySelector('.question');
     if (question && question.dataset.question !== previousQuestion) question.closest('.question-items').classList.add('question-enter');
   } else if (view === 'result' && result) {
@@ -101,7 +115,7 @@ function render({ preserveFocus = false } = {}) {
     const history = [...entries.values()].sort((a, b) => b.endedAt - a.endedAt);
     app.innerHTML = historyScreen(history, account, accessMessage);
   } else {
-    app.innerHTML = home(exams, errors, account, Boolean(store.active));
+    app.innerHTML = home(exams, errors, account, Boolean(store.active), layout);
   }
   revealScene();
   if (!storageAvailable && !app.querySelector('.storage-notice')) {
@@ -341,12 +355,21 @@ function completeListening(id, at) {
   }
 }
 
-function openDialog(title, body) {
-  dialog.innerHTML = `<div class="dialog-heading"><h2 id="dialog-title">${title}</h2><button type="button" class="icon-button" data-action="close" aria-label="Đóng">${icon('close')}</button></div>${body}`;
+function openDialog(title, body, symbol = 'headphones') {
+  dialog.innerHTML = `<div class="dialog-heading"><span class="section-icon">${icon(symbol, 23)}</span><h2 id="dialog-title">${title}</h2><button type="button" class="icon-button" data-action="close" aria-label="Đóng">${icon('close')}</button></div>${body}`;
   if (!dialog.open) dialog.showModal();
 }
 
 const soundBlock = `<div class="sound-check"><button type="button" class="button secondary" data-action="play-sample">${icon('volume', 18)}Phát âm thanh mẫu</button><span id="sample-status" role="status"></span></div>`;
+
+function showGuide() {
+  openDialog('Hướng dẫn làm bài', `<ol class="guide">
+    <li><strong>Vào phòng thi</strong>Nhập tên đăng nhập, chọn đề và kiểm tra âm thanh trước khi bắt đầu.</li>
+    <li><strong>Listening · 100 câu</strong>Audio chỉ phát một lượt. Chọn câu theo bản ghi âm. Khi audio kết thúc, bài thi tự chuyển sang Reading.</li>
+    <li><strong>Reading · 100 câu</strong>Bạn có 75 phút. Đánh dấu câu cần xem lại hoặc lọc các câu chưa trả lời.</li>
+    <li><strong>Nộp bài</strong>Chọn Nộp bài để xem kết quả. Nếu tải lại hoặc đóng trang, hệ thống sẽ chốt bài. Bạn có thể xem lại đáp án trong Lịch sử.</li>
+  </ol><div class="dialog-actions"><button type="button" class="button primary" data-action="close">Đã hiểu ${icon('check', 17)}</button></div>`, 'book');
+}
 
 function trySound() {
   if (!demoSound) demoSound = new Audio('/media/sound-check.wav');
@@ -417,9 +440,10 @@ async function prepare(id) {
     await loadPaperFiles(exam);
     if (selectedExam !== id || view !== 'home' || readStore().active) return;
   }
-  const duration = exam.localMedia ? `Listening ${clockText(exam.listeningSeconds)} · Reading ${exam.readingSeconds / 60} phút.` : 'Listening 45 phút · Reading 75 phút.';
-  openDialog('Chuẩn bị vào thi', `<p><strong>${escape(exam.title)}</strong><br>${duration}</p>
-    ${soundBlock}<p>Audio phát một lượt. Hãy nộp bài trước khi rời phòng thi. Nếu tải lại hoặc đóng trang, bài sẽ được chốt theo các câu đã trả lời.</p>
+  const listeningTime = exam.localMedia ? clockText(exam.listeningSeconds) : '45 phút';
+  openDialog('Chuẩn bị vào thi', `<div class="exam-brief"><strong>${escape(exam.title)}</strong>
+    <div><span>${icon('headphones', 17)}Listening · ${listeningTime}</span><span>${icon('book', 17)}Reading · ${exam.readingSeconds / 60} phút</span></div></div>
+    ${soundBlock}<p class="caution">${icon('bell', 19)}<span>Audio chỉ phát một lượt. Hãy nộp bài trước khi rời phòng thi. Nếu tải lại hoặc đóng trang, bài sẽ được chốt theo các câu đã trả lời.</span></p>
     <form id="start-form">${exam.localMedia && !currentPaperFiles(exam) ? `<p>Chọn hai tệp gốc để làm bài trên trình duyệt này.</p>${paperInputs(exam)}` : ''}<p class="start-status access-message" role="status"></p><div class="dialog-actions"><button class="button secondary" type="button" data-action="close">Quay lại</button><button class="button primary" type="submit">Bắt đầu Listening ${icon('arrow', 17)}</button></div></form>`);
 }
 
@@ -438,7 +462,7 @@ function showSubmitDialog() {
   const exam = activeExam();
   if (!exam) return;
   const unanswered = exam.listeningQuestions.concat(exam.readingQuestions).filter(({ id }) => store.active.answers[id] === undefined).length;
-  openDialog('Nộp bài thi', `<p>${unanswered ? `Bạn còn ${unanswered} câu bỏ trống.` : 'Bạn đã trả lời tất cả câu hỏi.'} Xác nhận để kết thúc bài thi và xem kết quả.</p><div class="dialog-actions"><button class="button secondary" data-action="close">Hủy</button><button class="button primary" data-action="submit">Xác nhận nộp bài</button></div>`);
+  openDialog('Nộp bài thi', `<p>${unanswered ? `Bạn còn ${unanswered} câu bỏ trống.` : 'Bạn đã trả lời tất cả câu hỏi.'} Xác nhận để kết thúc bài thi và xem kết quả.</p><div class="dialog-actions"><button class="button secondary" data-action="close">Hủy</button><button class="button primary" data-action="submit">Xác nhận nộp bài ${icon('send', 17)}</button></div>`, 'send');
 }
 
 function jump(id) {
@@ -457,6 +481,16 @@ async function action(event) {
   const target = event.target.closest('button[data-action]');
   if (!target || target.disabled) return;
   const { action, id } = target.dataset;
+  if (action === 'close') return dialog.close();
+  if (action === 'guide') return showGuide();
+  if (action === 'show-password') {
+    const input = document.querySelector('#password');
+    const hidden = input.type === 'password';
+    input.type = hidden ? 'text' : 'password';
+    target.innerHTML = icon(hidden ? 'eyeOff' : 'eye', 19);
+    target.setAttribute('aria-label', hidden ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+    return;
+  }
   if (action === 'logout' && view === 'exam' && store.active) return;
   if (action === 'switch-login') {
     adminLogin = !adminLogin;
@@ -512,7 +546,14 @@ async function action(event) {
       navigate('result');
       break;
     case 'prepare': await prepare(id); break;
-    case 'close': dialog.close(); break;
+    case 'layout': {
+      if (view !== 'home' || layout === id) break;
+      layout = id;
+      const cards = app.querySelector('.cards');
+      changeLayout(cards, layout);
+      app.querySelectorAll('[data-action="layout"]').forEach((item) => item.setAttribute('aria-pressed', item === target));
+      break;
+    }
     case 'sound': openDialog('Kiểm tra âm thanh', `<p>Đeo tai nghe và phát thử để điều chỉnh âm lượng trước khi vào thi.</p>${soundBlock}`); break;
     case 'play-sample': trySound(); break;
     case 'resume-audio': if (view === 'exam') playListening(); break;
@@ -521,6 +562,15 @@ async function action(event) {
       if (localReadingTest && view === 'exam' && store.active?.phase === 'listening'
           && exam?.manualListening && activeGroup() === exam.listening.at(-1)) {
         completeListening(store.active.id, Date.now());
+      }
+      break;
+    }
+    case 'enlarge': {
+      if (view !== 'exam' || !store.active) break;
+      const pictures = [...app.querySelectorAll('.question-media img')];
+      if (pictures.length) {
+        openDialog('Xem hình đề thi', '<div class="image-detail" tabindex="0"></div>', 'zoom');
+        dialog.querySelector('.image-detail').append(...pictures.map((picture) => picture.cloneNode()));
       }
       break;
     }
@@ -603,7 +653,7 @@ app.addEventListener('change', ({ target }) => {
   }
 });
 
-app.innerHTML = '<main class="container subpage"><p role="status">Đang tải phòng thi…</p></main>';
+app.innerHTML = `<main class="splash" role="status">${icon('signal', 34)}Đang tải phòng thi…</main>`;
 try {
   const [catalog, structured] = await Promise.all([loadCatalog(), Promise.all(paperExams.map(async (exam) => {
     const [prepared] = await Promise.all([loadPaperContent(exam), loadPaperFiles(exam)]);

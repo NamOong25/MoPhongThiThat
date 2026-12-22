@@ -1,4 +1,4 @@
-# TOEIC Phòng thi
+# TOEIC Studio · Phòng thi mô phỏng
 
 Website mô phỏng TOEIC Listening & Reading trên máy tính với 10 đề ETS 2022.
 
@@ -7,6 +7,10 @@ Website mô phỏng TOEIC Listening & Reading trên máy tính với 10 đề ET
 Dùng Node.js 20.12 trở lên. Mở thư mục này trong VS Code, mở Terminal và chạy `npm run dev`. Mở địa chỉ in trong Terminal (mặc định là [http://localhost:5173](http://localhost:5173)). Nếu cổng mặc định đang được dùng, máy chủ sẽ tự thử cổng tiếp theo. Dự án không cần cài gói npm.
 
 Chạy `npm run build` để tạo trang tĩnh trong `dist/`. Chạy `npm run preview` để xem bản build tại [http://localhost:4173](http://localhost:4173).
+
+## Giao diện
+
+Trang đăng nhập tham khảo bố cục [login-02 của shadcn/ui](https://ui.shadcn.com/blocks/login). Danh mục đề và lịch sử tham khảo [Tabler](https://preview.tabler.io/cards.html). Các màn hình dùng HTML, CSS và JavaScript của dự án. Tranh minh họa và bìa đề nằm trong `public/studio/` cùng với [Tabler Icons](https://tabler.io/icons) (MIT) và [Plus Jakarta Sans](https://fontsource.org/fonts/plus-jakarta-sans) (OFL). Các biểu tượng SVG dùng trong trang được đóng gói trong `src/icons.js`. Website tuân theo tùy chọn giảm chuyển động trên thiết bị.
 
 ## Tài khoản và phân quyền
 
@@ -30,7 +34,7 @@ Mỗi đề có 200 câu và chấm bằng hai bảng đáp án đã nhập. Đ�
 
 Trên localhost, Test 1 đọc nội dung từ `.local-exam-content/`. Các đề tiếp theo dùng thư mục `.local-exam-content-test-N/` theo số đề. Part 6 và Part 7 hiển thị các khung đoạn đọc cắt trực tiếp từ PDF, cùng với câu hỏi và lựa chọn có thể bấm. Ảnh Part 1 và hình minh họa Listening được cắt riêng. Bản thi dùng PDF trong trình duyệt khi dữ liệu văn bản cục bộ không có, với trang mở theo nhóm câu đang chọn.
 
-Khi chạy `npm run dev` hoặc `npm run preview` trên máy đã cấu hình đường dẫn tệp, chọn **Bắt đầu làm** để mở đề. Hai lệnh đọc đường dẫn trong `.local-exam-files.json` khi trình duyệt yêu cầu PDF hoặc MP3 và phục vụ tệp trên loopback. Sau khi thêm đề, tải lại trang để cập nhật danh sách. Máy khác hoặc bản deploy có thể chọn PDF và MP3 đúng đề trong hộp **Chuẩn bị vào thi**. Trình duyệt đối chiếu mã kiểm tra của tệp và có thể lưu bản cục bộ để dùng lại. PDF.js tải từ jsDelivr và xử lý PDF trong trình duyệt. Bản build `dist/` bao gồm các tệp đề nằm trong `public/local-exam/`.
+Khi chạy `npm run dev`, máy chủ ưu tiên tệp gốc được cấu hình trong `.local-exam-files.json` và các thư mục nội dung cục bộ. Nếu đường dẫn không còn dùng được, máy chủ dùng bản trong `public/local-exam/`. Lệnh `npm run build` sao chép các tệp trong `public/` vào `dist/`. Lệnh `npm run preview` sử dụng trực tiếp bản build như khi triển khai lên Vercel. Khi thiếu PDF hoặc MP3, trình duyệt cho phép chọn đúng tệp gốc và kiểm tra trước khi dùng.
 
 ### Đề khác
 
