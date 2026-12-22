@@ -38,7 +38,7 @@ export function heroArtwork(photo = 'login-collage.webp') {
 }
 
 function hero() {
-  return `<section class="hero" data-spotlight>${heroArtwork('tower-bridge.jpg')}
+  return `<section class="hero" data-spotlight>${heroArtwork('hvl-stage.webp')}
     <div class="hero-copy"><div class="eyebrow">${icon('signal', 21)}Phòng thi mô phỏng</div>
       <h1>Thi thử ${titleAccent('TOEIC')}</h1>
       <div class="hero-facts">${Object.entries(sections).map(([key, section]) =>
