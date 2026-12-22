@@ -30,7 +30,11 @@ function entryLayout(scene, body) {
       <section class="access-panel">${body}</section>
       <div class="entry-bottom"><button type="button" class="help-link" data-action="guide">${icon('help', 19)}Hướng dẫn làm bài</button></div>
     </div>
-    <div class="access-visual" data-spotlight>${heroArtwork()}</div>
+    <div class="access-visual" data-spotlight>${heroArtwork()}${scene !== 'waiting' ? `
+      <div class="access-poster-title" lang="vi">
+        <span>KHÔNG HỌC TOEIC</span>
+        <span>THÌ ĐI VỀ</span>
+      </div>` : ''}</div>
   </main>`;
 }
 
