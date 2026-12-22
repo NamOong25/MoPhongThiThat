@@ -18,6 +18,7 @@
 :root {
   color-scheme: dark;
   --night: #080f1b;
+  --stage: url('/studio/stage-lights.webp');
   --surface: #111e30;
   --raised: #1a2b42;
   --line: #293b53;
@@ -45,7 +46,22 @@
 }
 *, *::before, *::after { box-sizing: border-box; }
 body, h1, h2, h3, p, ol { margin: 0; }
-body { min-width: 320px; min-height: 100svh; background: radial-gradient(ellipse 85% 500px at 25% 0, #153d6f40, transparent); }
+body { min-width: 320px; min-height: 100svh; }
+#app { isolation: isolate; }
+/* Anchor the light to the viewport, including on long lists of results. */
+#app:has(> .topbar)::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 45% 80% at 0 15%, #1744925c, transparent),
+    radial-gradient(ellipse 41% 80% at 100% 80%, #9c142d69, transparent),
+    var(--stage) center / 100% 100% no-repeat;
+  opacity: .77;
+}
+#app:has(> .exam-top)::before { opacity: .23; }
 h1, h2, h3 { font-weight: 800; line-height: 1.25; letter-spacing: -.029em; word-spacing: .028em; text-wrap: balance; }
 h2 { font-size: 1.25rem; }
 button, input { font: inherit; color: inherit; }
@@ -85,14 +101,37 @@ svg { flex: none; }
 
 /* Access */
 .splash { display: grid; justify-items: center; align-content: center; min-height: 100svh; gap: 16px; color: var(--text); background: var(--night); font-size: 14px; font-weight: 700; }
-.access-entry { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr); min-height: 100svh; padding: clamp(16px, 1.55vw, 32px); padding-left: 0;
+.access-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr);
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  min-height: 100svh;
+  padding: clamp(16px, 1.55vw, 32px);
+  padding-left: 0;
   background:
-    radial-gradient(ellipse 53% 78% at 37% 39%, #153d6f59, transparent 80%),
-    radial-gradient(ellipse 47% 45% at 51% 106%, #71141f66, transparent 83%),
-    var(--night);
+    radial-gradient(ellipse 52% 68% at 100% 76%, #6a0e25, transparent 75%),
+    radial-gradient(ellipse 70% 90% at 18% 9%, #0b305e, transparent 68%),
+    radial-gradient(ellipse 57% 60% at 48% 95%, #620e23, transparent 80%),
+    #050c19;
+}
+/* Put the red light source just behind the edge of the poster. */
+.access-entry::before {
+  content: "";
+  position: absolute;
+  inset: 0 47% 0 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(to bottom, #020c2099, transparent 21%),
+    radial-gradient(ellipse 62% 41% at 44% 51%, #08152bc9, transparent),
+    var(--stage) center / 100% 100% no-repeat;
+  mask-image: linear-gradient(to right, black 88%, transparent);
 }
 .entry-content { display: grid; grid-template-rows: auto 1fr auto; padding: clamp(14px, 2.1vh, 36px) clamp(32px, 4.1vw, 80px); }
 .entry-top, .entry-bottom { display: flex; align-items: center; min-height: 44px; }
+.entry-top .brand, .access-link, .help-link { text-shadow: 0 1px 8px #000a1e; }
 .access-panel { place-self: center; width: min(100%, 420px); padding-block: 55px; }
 .access-panel h1 { font-size: clamp(36px, 3.52vw, 51px); margin: 14px 0 19px; line-height: 1.22; letter-spacing: -.038em; word-spacing: .035em; }
 [data-scene=admin-login] h1 { font-size: clamp(32px, 3.15vw, 45px); }
@@ -115,7 +154,7 @@ svg { flex: none; }
 .access-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .access-panel .access-actions { margin-top: 24px; }
 .access-visual, .hero { position: relative; isolation: isolate; overflow: hidden; border-radius: clamp(22px, 2vw, 36px); background: var(--surface); }
-.access-visual { box-shadow: 0 18px 55px #00051447, 0 0 0 1px #ffffff18; }
+.access-visual { box-shadow: 0 18px 55px #00051470, 0 0 0 1px #ffffff26; }
 .sky { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
 .sky img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .access-visual img { object-position: 70% 31%; }
@@ -128,7 +167,7 @@ svg { flex: none; }
 .sky i:nth-of-type(4) { left: 43%; top: 83%; }
 
 /* Navigation */
-.topbar { background: #0b1524; border-bottom: 1px solid var(--line); }
+.topbar { background: linear-gradient(110deg, #0b1931e6, #091422f5 54%, #191424ed); border-bottom: 1px solid #b7ceff26; }
 .header-inner, .header-inner nav, .nav-tab, .account-actions, .account-identity { display: flex; align-items: center; }
 .header-inner { min-height: 80px; gap: clamp(22px, 4vw, 68px); justify-content: space-between; }
 .header-inner nav { align-self: stretch; gap: 24px; margin-right: auto; }
@@ -169,7 +208,7 @@ svg { flex: none; }
 .layouts [aria-pressed=true] { color: var(--ink); background: var(--blue-dim); box-shadow: inset 0 0 0 1px var(--edge); }
 .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
 .cards.rows { grid-template-columns: 1fr; gap: 12px; }
-.exam-card { position: relative; isolation: isolate; display: grid; padding: 15px; align-items: center; grid-template-columns: 36% 1fr; gap: 13px clamp(14px, 1.35vw, 23px); }
+.exam-card { position: relative; isolation: isolate; display: grid; padding: 15px; align-items: center; grid-template-columns: 36% 1fr; gap: 13px clamp(14px, 1.35vw, 23px); background: linear-gradient(120deg, #182d48d9, #0d192cef 80%); border-color: #b1cfff30; }
 .exam-card::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: radial-gradient(ellipse 70% 120% at var(--spot-x, 50%) var(--spot-y, 50%), #234a815e, transparent); opacity: 0; }
 .cover { width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 12px; grid-row: 1 / 3; background: var(--blue-dim); }
 .cover::before { display: block; content: ""; width: 100%; height: 100%; background: #b7cbe4 url('/studio/listening-reading.jpg') center / cover no-repeat; background-blend-mode: multiply; scale: 1.04; }
@@ -214,7 +253,11 @@ svg { flex: none; }
   .access-visual { align-self: center; height: 100%; min-height: 30vw; max-height: 59vw; }
 }
 @media (max-width: 760px), (orientation: portrait) {
-  .access-entry { position: relative; display: flex; flex-direction: column-reverse; justify-content: flex-end; min-height: 100svh; padding: 0; }
+  .access-entry { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: 0; }
+  .access-entry::before {
+    inset: 23% 0 0;
+    mask-image: linear-gradient(to bottom, transparent, black 21%);
+  }
   .entry-content { display: flex; flex-direction: column; flex: 1; padding: 0 26px 12px; }
   .entry-top { position: absolute; top: 0; left: 25px; height: 68px; }
   .entry-bottom { justify-content: center; }

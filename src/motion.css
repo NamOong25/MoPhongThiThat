@@ -28,6 +28,7 @@
   .scene-enter .access-link { animation-delay: .2s; }
   .scene-enter .accent path { stroke-dasharray: 1; animation: draw .65s .32s var(--ease) backwards; }
   .scene-enter[data-scene=login] .access-visual, .scene-enter .hero { animation: uncover .85s var(--ease) backwards; }
+  .access-entry::before { animation: stage-light 10s ease-in-out infinite alternate; }
   .scene-enter[data-scene=login] .sky img, .scene-enter .hero .sky img { animation: settle 1.35s var(--ease) backwards; }
   .scene-enter .exam-card { animation-delay: calc(.1s + min(var(--order), 6) * .052s); }
   .exam-card { transition: border-color .3s, box-shadow .35s, transform .4s var(--ease); }
@@ -68,6 +69,10 @@
 @keyframes uncover { from { opacity: .3; clip-path: inset(0 0 8% 0 round 24px); } to { opacity: 1; clip-path: inset(0 round 0); } }
 @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes settle { from { scale: 1.06; } }
+@keyframes stage-light {
+  from { opacity: .83; }
+  to { opacity: 1; transform: scale(1.045) translateX(-.6%); }
+}
 @keyframes light { 0% { opacity: 0; transform: translate(0, 10px) scale(.3); } 35% { opacity: .85; } 100% { opacity: 0; transform: translate(12px,-70px) scale(.75); } }
 @keyframes sheen { to { translate: 103% 0; } }
 @keyframes progress { from { scale: 0 1; } }
