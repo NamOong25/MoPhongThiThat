@@ -32,13 +32,13 @@ function header(account, active = 'home') {
 
 export const titleAccent = (text) => `<span class="accent">${text}<svg aria-hidden="true" viewBox="0 0 150 12" preserveAspectRatio="none"><path pathLength="1" d="M3 9Q69 -1 147 5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="5"/></svg></span>`;
 
-export function heroArtwork() {
-  return `<div class="sky" aria-hidden="true"><img src="/studio/study.webp" alt="" width="1122" height="1402" fetchpriority="high">
+export function heroArtwork(photo = 'library-study.jpg') {
+  return `<div class="sky" aria-hidden="true"><img src="/studio/${photo}" alt="" fetchpriority="high">
     <div class="sunlight"></div><i></i><i></i><i></i><i></i></div>`;
 }
 
 function hero() {
-  return `<section class="hero" data-spotlight>${heroArtwork()}
+  return `<section class="hero" data-spotlight>${heroArtwork('tower-bridge.jpg')}
     <div class="hero-copy"><div class="eyebrow">${icon('signal', 21)}Phòng thi mô phỏng</div>
       <h1>Thi thử ${titleAccent('TOEIC')}</h1>
       <div class="hero-facts">${Object.entries(sections).map(([key, section]) =>
@@ -48,10 +48,9 @@ function hero() {
 }
 
 function examCard(exam, unavailable, index) {
-  const cover = index % 10;
   const minutes = Math.round((exam.listeningSeconds + exam.readingSeconds) / 60);
   return `<article class="panel exam-card" data-spotlight style="--order:${index}">
-    <div class="cover" aria-hidden="true" style="--city-x:${(cover % 5) * 25}%;--city-y:${cover >= 5 ? 100 : 0}%"></div>
+    <div class="cover" aria-hidden="true"></div>
     <div class="exam-card-body">
       <h3>${escape(exam.title)}</h3>
       <div class="card-meta"><span>${icon('file', 16)}${exam.listeningQuestions.length + exam.readingQuestions.length} câu</span>

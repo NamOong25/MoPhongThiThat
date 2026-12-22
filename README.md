@@ -10,7 +10,13 @@ Chạy `npm run build` để tạo trang tĩnh trong `dist/`. Chạy `npm run pr
 
 ## Giao diện
 
-Trang đăng nhập tham khảo bố cục [login-02 của shadcn/ui](https://ui.shadcn.com/blocks/login). Danh mục đề và lịch sử tham khảo [Tabler](https://preview.tabler.io/cards.html). Các màn hình dùng HTML, CSS và JavaScript của dự án. Tranh minh họa và bìa đề nằm trong `public/studio/` cùng với [Tabler Icons](https://tabler.io/icons) (MIT) và [Plus Jakarta Sans](https://fontsource.org/fonts/plus-jakarta-sans) (OFL). Các biểu tượng SVG dùng trong trang được đóng gói trong `src/icons.js`. Website tuân theo tùy chọn giảm chuyển động trên thiết bị.
+Trang đăng nhập tham khảo bố cục [login-02 của shadcn/ui](https://ui.shadcn.com/blocks/login). Danh mục đề và lịch sử tham khảo [Tabler](https://preview.tabler.io/cards.html). Các màn hình dùng HTML, CSS và JavaScript của dự án. Giao diện dùng [Tabler Icons](https://tabler.io/icons) (MIT) trong `src/icons.js` và [Plus Jakarta Sans](https://fontsource.org/fonts/plus-jakarta-sans) (OFL) trong `public/studio/`. Website tuân theo tùy chọn giảm chuyển động trên thiết bị.
+
+Ảnh giao diện từ Pexels được lưu sẵn trong `public/studio/` để website tự phục vụ khi triển khai.
+
+- Trang đăng nhập dùng [ảnh sinh viên trong thư viện của Yan Krukau](https://www.pexels.com/photo/a-student-using-her-laptop-in-the-library-8199252/).
+- Đầu trang danh sách đề dùng [ảnh Tower Bridge của Seray D. Mesebuken](https://www.pexels.com/photo/iconic-tower-bridge-in-london-skyline-33843218/).
+- Cả 10 đề ETS dùng chung [ảnh tai nghe và sách của Sound On](https://www.pexels.com/photo/books-between-headphones-3394659/).
 
 ## Tài khoản và phân quyền
 
