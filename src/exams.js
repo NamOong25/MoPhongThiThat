@@ -89,7 +89,7 @@ export async function loadCatalog(fetchFile = fetch) {
     const response = await fetchFile(`/exams/${encodeURIComponent(file)}`);
     if (!response.ok) throw new Error(`Không tải được ${file}.`);
     const data = await response.json();
-    return prepareExam({ ...data, mode: 'full', listeningSeconds: sections.listening.seconds, readingSeconds: sections.reading.seconds });
+    return prepareExam({ ...data, mode: 'full', listeningSeconds: Math.ceil(data.audioDuration ?? sections.listening.seconds), readingSeconds: sections.reading.seconds });
   }));
   const exams = [sample];
   const errors = [];
@@ -117,6 +117,7 @@ export function prepareExam(exam) {
   let previousPart = 0;
   let nextId = 1;
   let previousStart = -1;
+  let previousEnd = -1;
 
   for (const group of exam.groups) {
     valid(Number.isInteger(group.part) && parts[group.part] && group.part >= previousPart, 'sắp xếp các nhóm theo Part 1–7.');
@@ -131,6 +132,10 @@ export function prepareExam(exam) {
     }
     if (group.part <= 4) {
       valid(Number.isFinite(group.start) && group.start >= 0 && group.start < exam.listeningSeconds && group.start > previousStart, `mốc audio ở câu ${nextId} không hợp lệ.`);
+      if (exam.mode === 'full') {
+        valid(Number.isFinite(group.end) && group.end > group.start && group.end <= (exam.audioDuration ?? exam.listeningSeconds) && group.start >= previousEnd, `mốc kết thúc audio ở câu ${nextId} không hợp lệ hoặc chồng lấn.`);
+        previousEnd = group.end;
+      }
       previousStart = group.start;
       const groupSize = group.part <= 2 ? 1 : 3;
       valid(group.questions.length === groupSize, `Part ${group.part} cần ${groupSize} câu mỗi nhóm.`);

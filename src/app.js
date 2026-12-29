@@ -4,15 +4,14 @@ import { icon } from './icons.js';
 import { changeLayout, trackSpotlight } from './motion.js';
 import { paperExams } from './paper-exam.js';
 import { loadPaperContent } from './paper-content.js';
-import { currentPaperFiles, loadPaperFiles, selectPaperFiles } from './paper-files.js';
+import { currentPaperFiles, loadPaperFiles } from './paper-files.js';
 import { renderPaperPdf } from './paper-pdf.js';
-import { advanceTime, beginReading, clockText, finishAttempt, groupAt, newAttempt, readStore, reserveExam, storageAvailable, useUserStore, writeStore } from './session.js';
-import { audioContent, escape, examScreen, historyScreen, home, resultScreen } from './views.js';
+import { advanceTime, beginReading, clockText, finishAttempt, groupAt, listeningPartAt, newAttempt, readStore, reserveExam, storageAvailable, useUserStore, writeStore } from './session.js';
+import { audioContent, escape, examScreen, historyScreen, home, readingReviewBody, resultQuestionBody, resultScreen, volumeControl } from './views.js';
 
 const app = document.querySelector('#app');
 const dialog = document.querySelector('#dialog');
 trackSpotlight(app);
-const localReadingTest = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 let exams = [];
 let errors = [];
 let store = readStore();
@@ -23,7 +22,17 @@ let demoSound;
 let player;
 let playerId;
 let audioStatus = 'recover';
+let audioBlobUrl;
+let playbackElapsed = 0;
+let lastAudioProgress = 0;
+let startDownload;
+let volume = 0.8;
+try {
+  const saved = localStorage.getItem('toeic-studio-volume');
+  if (saved !== null && Number.isFinite(Number(saved))) volume = Math.max(0, Math.min(1, Number(saved)));
+} catch {}
 let readingReview = false;
+let reviewFilter = 'all';
 let onlyMistakes = false;
 let shownGroup;
 let visibleAttempt;
@@ -41,13 +50,16 @@ let syncing;
 let renderedScene;
 
 const activeExam = () => exams.find(({ id }) => id === store.active?.examId);
+const listeningElapsed = () => Math.max(playbackElapsed, Number.isFinite(player?.currentTime) ? player.currentTime : 0);
 const activeGroup = () => {
   const exam = activeExam();
   const phase = store.active.phase;
-  if (phase === 'listening' && !exam.manualListening) return groupAt(exam.listening, player?.currentTime ?? -1);
+  if (phase === 'listening') return groupAt(exam.listening, listeningElapsed());
   return exam[phase].find(({ questions }) => questions.some(({ id }) => id === store.active[`${phase}Position`])) ?? exam[phase][0];
 };
-const secondsLeft = () => Math.max(0, Math.ceil((store.active.deadline - Date.now()) / 1000));
+const secondsLeft = () => store.active.phase === 'listening'
+  ? Math.max(0, Math.ceil((activeExam().audioDuration ?? activeExam().listeningSeconds) - listeningElapsed()))
+  : Math.max(0, Math.ceil((store.active.deadline - Date.now()) / 1000));
 
 function revealScene() {
   const scene = app.querySelector('main[data-scene]');
@@ -76,7 +88,7 @@ function render({ preserveFocus = false } = {}) {
     const passagePosition = previousGroup === shownGroup && canPreservePdf ? app.querySelector('.question-media')?.scrollTop : undefined;
     visibleAttempt = store.active.id;
     visiblePhase = store.active.phase;
-    const markup = examScreen({ exam: activeExam(), attempt: store.active, group: shownGroup, seconds: secondsLeft(), audioStatus, readingReview, documentUrl: currentPaperFiles(activeExam())?.document, allowReadingTest: localReadingTest });
+    const markup = examScreen({ exam: activeExam(), attempt: store.active, group: shownGroup, seconds: secondsLeft(), audioStatus, readingReview, documentUrl: currentPaperFiles(activeExam())?.document, volume, listeningPart: listeningPartAt(activeExam().listening, listeningElapsed()) });
     const pdfPanel = canPreservePdf ? app.querySelector('.paper-document') : null;
     if (pdfPanel) {
       const next = document.createElement('template');
@@ -107,6 +119,7 @@ function render({ preserveFocus = false } = {}) {
     }
     const question = app.querySelector('.question');
     if (question && question.dataset.question !== previousQuestion) question.closest('.question-items').classList.add('question-enter');
+    if (visiblePhase === 'listening' && previousGroup !== shownGroup && canPreservePdf) window.scrollTo(0, 0);
   } else if (view === 'result' && result) {
     app.innerHTML = resultScreen(result, onlyMistakes, account);
   } else if (view === 'history') {
@@ -163,7 +176,23 @@ function tick() {
     return;
   }
   const exam = activeExam();
-  const timed = advanceTime(store, exam, Date.now());
+  if (store.active.phase === 'listening') {
+    const elapsed = listeningElapsed();
+    if (elapsed > playbackElapsed + 0.02) {
+      playbackElapsed = elapsed;
+      lastAudioProgress = Date.now();
+    }
+    // Follow playback, not the wall clock: a slow device must never skip
+    // unanswered questions or start Reading while the narration still plays.
+    if (Date.now() - lastAudioProgress > 90_000) {
+      resultId = closeInterruptedAttempt()?.id;
+      if (dialog.open) dialog.close();
+      syncResults();
+      navigate('result');
+      return;
+    }
+  }
+  const timed = store.active.phase === 'listening' ? store : advanceTime(store, exam, Date.now());
   if (timed !== store) {
     store = writeStore(timed);
     if (timed.history[0]?.id !== previous.history[0]?.id) syncResults();
@@ -189,6 +218,11 @@ function tick() {
     const text = clockText(remaining);
     if (timer.lastElementChild.textContent !== text) timer.lastElementChild.textContent = text;
     timer.classList.toggle('time-low', remaining <= 60);
+    const reviewTimer = dialog.querySelector('[data-review-timer]');
+    if (dialog.open && reviewTimer) {
+      reviewTimer.textContent = text;
+      reviewTimer.parentElement.classList.toggle('low', remaining <= 60);
+    }
   }
 }
 
@@ -244,7 +278,7 @@ function closeInterruptedAttempt() {
   if (!exam) return;
   const id = store.active.id;
   const now = Date.now();
-  const timed = advanceTime(store, exam, now);
+  const timed = store.active.phase === 'listening' ? store : advanceTime(store, exam, now);
   store = writeStore(timed.active ? finishAttempt(timed, exam, now, 'interrupted') : timed);
   return store.history.find((result) => result.id === id);
 }
@@ -287,7 +321,7 @@ function updateAudioStatus(status) {
   if (node) node.innerHTML = audioContent(status);
 }
 
-function stopPlayer() {
+function disposePlayer() {
   const former = player;
   player = undefined;
   playerId = undefined;
@@ -300,36 +334,65 @@ function stopPlayer() {
   }
 }
 
+function stopPlayer() {
+  disposePlayer();
+  if (navigator.mediaSession) {
+    for (const action of ['seekbackward', 'seekforward', 'seekto']) {
+      try { navigator.mediaSession.setActionHandler(action, null); } catch {}
+    }
+  }
+  if (audioBlobUrl) URL.revokeObjectURL(audioBlobUrl);
+  audioBlobUrl = undefined;
+  playbackElapsed = 0;
+  lastAudioProgress = 0;
+}
+
 function playListening() {
   const attempt = store.active;
   const exam = activeExam();
   if (!exam || attempt.phase !== 'listening') return;
-  const source = exam.localMedia ? currentPaperFiles(exam)?.audio : exam.audio;
+  const source = audioBlobUrl;
   if (!source) return updateAudioStatus('error');
   if (!player || playerId !== attempt.id || audioStatus === 'error') {
-    stopPlayer();
+    playbackElapsed = listeningElapsed();
+    disposePlayer();
     const audio = new Audio();
     audio.hidden = true;
     document.body.append(audio);
     player = audio;
     playerId = attempt.id;
     audio.preload = 'auto';
+    audio.controls = false;
+    audio.volume = volume;
+    audio.playbackRate = 1;
+    if (navigator.mediaSession) {
+      for (const action of ['seekbackward', 'seekforward', 'seekto']) {
+        try { navigator.mediaSession.setActionHandler(action, () => {}); } catch {}
+      }
+    }
     audio.addEventListener('loadedmetadata', () => {
       if (player !== audio) return;
-      const elapsed = (Date.now() - attempt.startedAt) / 1000;
-      if (elapsed >= audio.duration) completeListening(attempt.id, attempt.startedAt + Math.ceil(audio.duration * 1000));
-      else if (elapsed > 1) audio.currentTime = elapsed;
+      // On a technical recovery, never replay already-heard audio.
+      if (playbackElapsed > 0) audio.currentTime = Math.min(audio.duration, playbackElapsed);
     });
     audio.addEventListener('playing', () => { if (player === audio) updateAudioStatus('playing'); });
     audio.addEventListener('waiting', () => { if (player === audio) updateAudioStatus('loading'); });
-    audio.addEventListener('pause', () => { if (player === audio && !audio.ended) updateAudioStatus('recover'); });
+    audio.addEventListener('pause', () => {
+      if (player === audio && !audio.ended) {
+        updateAudioStatus('recover');
+        // Media keys / OS controls must not provide a user-controlled pause.
+        audio.play().catch(() => { if (player === audio) updateAudioStatus('blocked'); });
+      }
+    });
+    audio.addEventListener('ratechange', () => { if (audio.playbackRate !== 1) audio.playbackRate = 1; });
+    audio.addEventListener('timeupdate', () => { if (player === audio && !audio.seeking) tick(); });
     audio.addEventListener('error', () => { if (player === audio) updateAudioStatus('error'); });
     audio.addEventListener('ended', () => { if (player === audio) completeListening(attempt.id, Date.now()); });
     audio.src = source;
   }
   const audio = player;
-  if (audio.readyState >= 1 && audio.paused && audio.currentTime > 0) {
-    audio.currentTime = Math.min(audio.duration, Math.max(audio.currentTime, (Date.now() - attempt.startedAt) / 1000));
+  if (audio.readyState >= 1 && audio.currentTime < playbackElapsed) {
+    audio.currentTime = Math.min(audio.duration, playbackElapsed);
   }
   updateAudioStatus('loading');
   audio.play().catch((error) => {
@@ -341,7 +404,7 @@ function completeListening(id, at) {
   const current = readStore();
   if (current.active?.id !== id || current.active.phase !== 'listening') return;
   const exam = exams.find(({ id }) => id === current.active.examId);
-  const next = { ...current, active: beginReading(current.active, exam, Math.min(at, current.active.deadline)) };
+  const next = { ...current, active: beginReading(current.active, exam, at) };
   store = writeStore(advanceTime(next, exam, Date.now()));
   if (dialog.open) dialog.close();
   stopPlayer();
@@ -360,19 +423,20 @@ function openDialog(title, body, symbol = 'headphones') {
   if (!dialog.open) dialog.showModal();
 }
 
-const soundBlock = `<div class="sound-check"><button type="button" class="button secondary" data-action="play-sample">${icon('volume', 18)}Phát âm thanh mẫu</button><span id="sample-status" role="status"></span></div>`;
+const soundBlock = () => `<div class="sound-check"><button type="button" class="button secondary" data-action="play-sample">${icon('volume', 18)}Phát âm thanh mẫu</button><span id="sample-status" role="status"></span></div>${volumeControl(volume)}`;
 
 function showGuide() {
   openDialog('Hướng dẫn làm bài', `<ol class="guide">
     <li><strong>Vào phòng thi</strong>Nhập tên đăng nhập, chọn đề và kiểm tra âm thanh trước khi bắt đầu.</li>
-    <li><strong>Listening · 100 câu</strong>Audio chỉ phát một lượt. Chọn câu theo bản ghi âm. Khi audio kết thúc, bài thi tự chuyển sang Reading.</li>
-    <li><strong>Reading · 100 câu</strong>Bạn có 75 phút. Đánh dấu câu cần xem lại hoặc lọc các câu chưa trả lời.</li>
+    <li><strong>Listening · 100 câu</strong>Audio chỉ phát một lượt, câu hỏi tự chuyển theo bản ghi âm. Không được quay lại hoặc xem trước nhóm khác. Part 3–4 chỉ hiện ba câu của nhóm đang nghe. Có thể chỉnh âm lượng nhưng không dừng hoặc tua audio.</li>
+    <li><strong>Reading · 100 câu</strong>Bạn có 75 phút. Di chuyển tự do trong Reading, dùng Mark for review và Review để kiểm tra bài làm. Hết giờ hệ thống tự nộp.</li>
     <li><strong>Nộp bài</strong>Chọn Nộp bài để xem kết quả. Nếu tải lại hoặc đóng trang, hệ thống sẽ chốt bài. Bạn có thể xem lại đáp án trong Lịch sử.</li>
   </ol><div class="dialog-actions"><button type="button" class="button primary" data-action="close">Đã hiểu ${icon('check', 17)}</button></div>`, 'book');
 }
 
 function trySound() {
   if (!demoSound) demoSound = new Audio('/media/sound-check.wav');
+  demoSound.volume = volume;
   const status = dialog.querySelector('#sample-status');
   demoSound.currentTime = 0;
   demoSound.onended = () => { if (status) status.textContent = 'Đã phát xong.'; };
@@ -383,7 +447,51 @@ function stopSample() {
   demoSound?.pause();
 }
 
-dialog.addEventListener('close', stopSample);
+dialog.addEventListener('close', () => {
+  stopSample();
+  startDownload?.abort();
+});
+
+async function downloadExamAudio(exam, signal, status) {
+  const source = exam.localMedia ? currentPaperFiles(exam)?.audio : exam.audio;
+  if (!source) throw new Error('Audio chưa sẵn sàng. Hãy tải lại trang và thử lại.');
+  const response = await fetch(source, { signal });
+  if (!response.ok) throw new Error('Không tải được audio. Hãy thử lại.');
+  const expected = exam.media?.audio?.size || Number(response.headers.get('content-length'));
+  let blob;
+  if (response.body && expected > 0) {
+    const reader = response.body.getReader();
+    const chunks = [];
+    let loaded = 0, previousPercent = -1;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        loaded += value.byteLength;
+        const percent = Math.min(100, Math.floor(loaded * 100 / expected));
+        if (percent !== previousPercent) {
+          previousPercent = percent;
+          status.textContent = `Đang tải trước audio: ${percent}%. Đồng hồ chưa chạy…`;
+        }
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    blob = new Blob(chunks, { type: response.headers.get('content-type') || 'audio/mpeg' });
+  } else {
+    blob = await response.blob();
+  }
+  if (exam.localMedia) {
+    if (blob.size !== exam.media.audio.size) throw new Error('File audio tải về chưa đầy đủ.');
+    status.textContent = 'Đang xác minh audio và mốc chuyển câu…';
+    const digest = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
+    const hash = Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2, '0')).join('');
+    if (hash !== exam.media.audio.hash) throw new Error('Audio không khớp với đề thi. Vui lòng tải lại trang.');
+  }
+  if (signal.aborted) throw new DOMException('Đã hủy', 'AbortError');
+  return URL.createObjectURL(blob);
+}
 dialog.addEventListener('submit', async (event) => {
   const form = event.target;
   if (form.id !== 'start-form') return;
@@ -397,11 +505,13 @@ dialog.addEventListener('submit', async (event) => {
   const status = form.querySelector('.start-status');
   submitButton.disabled = true;
   let release;
+  let readyUrl;
+  const controller = new AbortController();
+  startDownload = controller;
   try {
-    if (exam.localMedia && !currentPaperFiles(exam)) {
-      status.textContent = 'Đang kiểm tra hai tệp…';
-      await selectPaperFiles(exam, new FormData(form));
-    }
+    if (exam.paper || exam.listening.some(group => !Number.isFinite(group.start) || !Number.isFinite(group.end))) throw new Error('Nội dung hoặc mốc audio chưa sẵn sàng.');
+    status.textContent = 'Đang tải trước toàn bộ audio. Đồng hồ chưa chạy…';
+    readyUrl = await downloadExamAudio(exam, AbortSignal.any([controller.signal, AbortSignal.timeout(180000)]), status);
     if (!dialog.open || !form.isConnected || account?.username !== owner) return;
     release = await reserveExam(owner);
     store = readStore();
@@ -413,6 +523,10 @@ dialog.addEventListener('submit', async (event) => {
     if (store.active) throw new Error('Hãy nộp bài đang làm trước khi bắt đầu lượt mới.');
     const next = newAttempt(exam, owner, issued.startedAt);
     store = writeStore({ ...store, active: { ...next, id: issued.id, ticket: issued.ticket } });
+    audioBlobUrl = readyUrl;
+    readyUrl = undefined;
+    playbackElapsed = 0;
+    lastAudioProgress = Date.now();
     releaseExam = release;
     release = undefined;
     window.addEventListener('beforeunload', warnBeforeLeaving);
@@ -422,34 +536,41 @@ dialog.addEventListener('submit', async (event) => {
     navigate('exam');
     playListening();
   } catch (error) {
-    status.textContent = error.message;
+    if (error.name !== 'AbortError') status.textContent = error.message;
   } finally {
+    if (readyUrl) URL.revokeObjectURL(readyUrl);
+    if (startDownload === controller) startDownload = undefined;
     release?.();
     submitButton.disabled = false;
   }
 });
 
-const paperInputs = (exam) => `<div class="paper-file-fields"><label for="paper-pdf">${escape(exam.media.document.name)}</label><input type="file" id="paper-pdf" name="document" accept="application/pdf,.pdf" required><label for="paper-mp3">${escape(exam.media.audio.name)}</label><input type="file" id="paper-mp3" name="audio" accept="audio/mpeg,.mp3" required></div>`;
-
 async function prepare(id) {
   if (view !== 'home' || readStore().active) return;
-  const exam = exams.find((item) => item.id === id && !item.archived);
+  let exam = exams.find((item) => item.id === id && !item.archived);
   if (!exam) return;
   selectedExam = id;
+  if (exam.paper) {
+    const prepared = await loadPaperContent(exam);
+    if (selectedExam !== id || view !== 'home' || readStore().active) return;
+    exams = exams.map(item => item.id === id ? prepared : item);
+    exam = prepared;
+  }
   if (exam.localMedia && !currentPaperFiles(exam)) {
     await loadPaperFiles(exam);
     if (selectedExam !== id || view !== 'home' || readStore().active) return;
   }
   const listeningTime = exam.localMedia ? clockText(exam.listeningSeconds) : '45 phút';
+  const available = !exam.paper && (!exam.localMedia || currentPaperFiles(exam));
   openDialog('Chuẩn bị vào thi', `<div class="exam-brief"><strong>${escape(exam.title)}</strong>
     <div><span>${icon('headphones', 17)}Listening · ${listeningTime}</span><span>${icon('book', 17)}Reading · ${exam.readingSeconds / 60} phút</span></div></div>
-    ${soundBlock}<p class="caution">${icon('bell', 19)}<span>Audio chỉ phát một lượt. Hãy nộp bài trước khi rời phòng thi. Nếu tải lại hoặc đóng trang, bài sẽ được chốt theo các câu đã trả lời.</span></p>
-    <form id="start-form">${exam.localMedia && !currentPaperFiles(exam) ? `<p>Chọn hai tệp gốc để làm bài trên trình duyệt này.</p>${paperInputs(exam)}` : ''}<p class="start-status access-message" role="status"></p><div class="dialog-actions"><button class="button secondary" type="button" data-action="close">Quay lại</button><button class="button primary" type="submit">Bắt đầu Listening ${icon('arrow', 17)}</button></div></form>`);
+    ${soundBlock()}<p class="caution">${icon('bell', 19)}<span>Audio được tải trước khi đồng hồ bắt đầu. Câu hỏi Listening tự chuyển, không quay lại hoặc nhảy câu. Hết Listening sẽ chuyển sang Reading. Rời trang sẽ tự chốt bài; không có chế độ tiếp tục.</span></p>
+    <form id="start-form">${available ? '' : '<p class="notice">Đề thi hoặc audio chưa tải được. Hãy đóng hộp thoại, tải lại trang và thử lại.</p>'}<p class="start-status access-message" role="status"></p><div class="dialog-actions"><button class="button secondary" type="button" data-action="close">Quay lại</button><button class="button primary" type="submit" ${available ? '' : 'disabled'}>Bắt đầu Listening ${icon('arrow', 17)}</button></div></form>`);
 }
 
 function submit() {
   const exam = activeExam();
-  if (!exam || !store.active) return;
+  if (!exam || store.active?.phase !== 'reading') return;
   resultId = store.active.id;
   store = writeStore(finishAttempt(store, exam, Date.now(), 'submitted'));
   syncResults();
@@ -460,15 +581,26 @@ function submit() {
 
 function showSubmitDialog() {
   const exam = activeExam();
-  if (!exam) return;
-  const unanswered = exam.listeningQuestions.concat(exam.readingQuestions).filter(({ id }) => store.active.answers[id] === undefined).length;
-  openDialog('Nộp bài thi', `<p>${unanswered ? `Bạn còn ${unanswered} câu bỏ trống.` : 'Bạn đã trả lời tất cả câu hỏi.'} Xác nhận để kết thúc bài thi và xem kết quả.</p><div class="dialog-actions"><button class="button secondary" data-action="close">Hủy</button><button class="button primary" data-action="submit">Xác nhận nộp bài ${icon('send', 17)}</button></div>`, 'send');
+  if (!exam || store.active?.phase !== 'reading') return;
+  const unanswered = exam.readingQuestions.filter(({ id }) => store.active.answers[id] === undefined).length;
+  const marked = exam.readingQuestions.filter(({ id }) => store.active.marked[id]).length;
+  openDialog('Finish test · Nộp bài thi', `${reviewClock()}<p>${unanswered ? `Bạn còn ${unanswered} câu Reading bỏ trống. ` : 'Bạn đã trả lời tất cả câu Reading. '}${marked ? `Có ${marked} câu được đánh dấu xem lại. ` : ''}Xác nhận để kết thúc bài thi và xem kết quả. Sau khi nộp không thể làm tiếp.</p><div class="dialog-actions"><button class="button secondary" data-action="review-nav">Review · Rà soát</button><button class="button primary" data-action="submit">Xác nhận nộp bài ${icon('send', 17)}</button></div>`, 'send');
+}
+
+function reviewClock() {
+  return `<div class="review-clock">${icon('clock', 17)}Còn lại <strong data-review-timer>${clockText(secondsLeft())}</strong></div>`;
+}
+
+function showReadingReview(filter = 'all') {
+  if (store.active?.phase !== 'reading') return;
+  reviewFilter = filter;
+  openDialog('Review · Rà soát Reading', reviewClock() + readingReviewBody(activeExam(), store.active, reviewFilter), 'grid');
 }
 
 function jump(id) {
   const exam = activeExam();
   const phase = store.active?.phase;
-  if (!exam || (phase !== 'reading' && !exam.manualListening) || !exam[`${phase}Questions`].some((question) => question.id === id)) return;
+  if (!exam || phase !== 'reading' || !exam.readingQuestions.some((question) => question.id === id)) return;
   store = writeStore({ ...store, active: { ...store.active, [`${phase}Position`]: id } });
   render();
   const heading = app.querySelector('.question-head h1');
@@ -545,6 +677,22 @@ async function action(event) {
       onlyMistakes = false;
       navigate('result');
       break;
+    case 'result-question': {
+      if (view !== 'result') break;
+      const result = store.history.find(record => record.id === resultId) ?? remoteHistory.find(record => record.id === resultId);
+      const questionId = Number(id);
+      if (!result?.questions.some(question => question.id === questionId)) break;
+      const exam = exams.find(item => item.id === result.examId);
+      const documentUrl = exam?.localMedia ? currentPaperFiles(exam)?.document : undefined;
+      const body = resultQuestionBody(result, questionId, exam, onlyMistakes, documentUrl);
+      if (!body) break;
+      openDialog(`Câu ${questionId}`, body, 'file');
+      dialog.scrollTop = 0;
+      const title = dialog.querySelector('#dialog-title');
+      title.tabIndex = -1;
+      title.focus({ preventScroll: true });
+      break;
+    }
     case 'prepare': await prepare(id); break;
     case 'layout': {
       if (view !== 'home' || layout === id) break;
@@ -554,17 +702,9 @@ async function action(event) {
       app.querySelectorAll('[data-action="layout"]').forEach((item) => item.setAttribute('aria-pressed', item === target));
       break;
     }
-    case 'sound': openDialog('Kiểm tra âm thanh', `<p>Đeo tai nghe và phát thử để điều chỉnh âm lượng trước khi vào thi.</p>${soundBlock}`); break;
+    case 'sound': openDialog('Kiểm tra âm thanh', `<p>Đeo tai nghe và phát thử để điều chỉnh âm lượng trước khi vào thi.</p>${soundBlock()}`); break;
     case 'play-sample': trySound(); break;
     case 'resume-audio': if (view === 'exam') playListening(); break;
-    case 'test-reading': {
-      const exam = activeExam();
-      if (localReadingTest && view === 'exam' && store.active?.phase === 'listening'
-          && exam?.manualListening && activeGroup() === exam.listening.at(-1)) {
-        completeListening(store.active.id, Date.now());
-      }
-      break;
-    }
     case 'enlarge': {
       if (view !== 'exam' || !store.active) break;
       const pictures = [...app.querySelectorAll('.question-media img')];
@@ -577,11 +717,16 @@ async function action(event) {
     case 'confirm-submit': if (view === 'exam') showSubmitDialog(); break;
     case 'submit': if (view === 'exam') submit(); break;
     case 'jump': jump(Number(id)); break;
-    case 'review-nav': {
-      readingReview = true;
-      render();
-      const filter = app.querySelector('[data-action="toggle-review"]');
-      filter?.focus();
+    case 'review-nav': showReadingReview(); break;
+    case 'review-filter': {
+      if (['all', 'blank', 'marked'].includes(id)) showReadingReview(id);
+      break;
+    }
+    case 'review-jump': {
+      if (store.active?.phase !== 'reading' || !activeExam()?.readingQuestions.some(question => question.id === Number(id))) break;
+      dialog.close();
+      readingReview = false;
+      jump(Number(id));
       break;
     }
     case 'mark': {
@@ -629,6 +774,16 @@ app.addEventListener('submit', async (event) => {
   }
 });
 dialog.addEventListener('click', action);
+function changeVolume({ target }) {
+  if (!target.matches('[data-volume]')) return;
+  volume = Math.max(0, Math.min(1, Number(target.value) / 100));
+  if (player) player.volume = volume;
+  if (demoSound) demoSound.volume = volume;
+  target.closest('.volume-control').querySelector('output').textContent = Math.round(volume * 100) + '%';
+  try { localStorage.setItem('toeic-studio-volume', String(volume)); } catch {}
+}
+app.addEventListener('input', changeVolume);
+dialog.addEventListener('input', changeVolume);
 app.addEventListener('change', ({ target }) => {
   if (target.dataset.action === 'toggle-review') {
     readingReview = target.checked;

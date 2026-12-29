@@ -83,16 +83,27 @@ export function finishAttempt(store, exam, at, reason) {
 
 export function advanceTime(store, exam, now) {
   const { active: attempt } = store;
-  if (!attempt || !exam || now < attempt.deadline) return store;
-  if (attempt.phase === 'listening') {
-    const next = { ...store, active: beginReading(attempt, exam, attempt.deadline) };
-    return advanceTime(next, exam, now);
-  }
+  // Listening follows media playback and may transition only on audio end.
+  // The Reading deadline is an independent wall-clock limit.
+  if (!attempt || !exam || attempt.phase !== 'reading' || now < attempt.deadline) return store;
   return finishAttempt(store, exam, attempt.deadline, 'timeout');
 }
 
 export function groupAt(groups, elapsed) {
-  return groups.findLast((group) => group.start <= elapsed) ?? null;
+  return groups.findLast((group) => group.start <= elapsed && (group.end === undefined || elapsed < group.end)) ?? null;
+}
+
+// For timed recordings, the next group stays hidden during directions/page turns.
+export function listeningPartAt(groups, elapsed) {
+  return groupAt(groups, elapsed)?.part ?? groups.find((group) => group.start > elapsed)?.part ?? groups.at(-1)?.part ?? 1;
+}
+
+// Approximation only: official ETS scaled scores depend on the individual form.
+// Keep raw scores unchanged so that saved history remains compatible.
+export function estimatedSectionScore(section) {
+  if (!section || section.total !== 100) return null;
+  const correct = Math.max(0, Math.min(100, section.correct));
+  return Math.round((5 + 490 * correct / 100) / 5) * 5;
 }
 
 export function clockText(seconds) {

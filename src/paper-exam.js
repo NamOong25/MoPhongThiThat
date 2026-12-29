@@ -1,9 +1,11 @@
+import { listeningTiming } from './listening-timing.js';
+
 export const testOne = {
   id: 'ets-2022-test-1',
   title: 'ETS 2022 · Test 1',
   mode: 'full',
   localMedia: true,
-  manualListening: true,
+  manualListening: false,
   paper: true,
   listeningSeconds: 2770,
   readingSeconds: 4500,
@@ -19,7 +21,7 @@ export const testTwo = {
   title: 'ETS 2022 · Test 2',
   mode: 'full',
   localMedia: true,
-  manualListening: true,
+  manualListening: false,
   paper: true,
   listeningSeconds: 2769,
   readingSeconds: 4500,
@@ -36,7 +38,7 @@ export const testThree = {
   title: 'ETS 2022 · Test 3',
   mode: 'full',
   localMedia: true,
-  manualListening: true,
+  manualListening: false,
   paper: true,
   listeningSeconds: 2769,
   readingSeconds: 4500,
@@ -53,7 +55,7 @@ export const testFour = {
   title: 'ETS 2022 · Test 4',
   mode: 'full',
   localMedia: true,
-  manualListening: true,
+  manualListening: false,
   paper: true,
   listeningSeconds: 2759,
   readingSeconds: 4500,
@@ -70,7 +72,7 @@ export const testFive = {
   title: 'ETS 2022 · Test 5',
   mode: 'full',
   localMedia: true,
-  manualListening: true,
+  manualListening: false,
   paper: true,
   listeningSeconds: 2769,
   readingSeconds: 4500,
@@ -87,7 +89,7 @@ export const testSix = {
   title: 'ETS 2022 · Test 6',
   mode: 'full',
   localMedia: true,
-  manualListening: true,
+  manualListening: false,
   paper: true,
   listeningSeconds: 2765,
   readingSeconds: 4500,
@@ -104,7 +106,7 @@ export const testSeven = {
   title: 'ETS 2022 · Test 7',
   mode: 'full',
   localMedia: true,
-  manualListening: true,
+  manualListening: false,
   paper: true,
   listeningSeconds: 2772,
   readingSeconds: 4500,
@@ -121,7 +123,7 @@ export const testEight = {
   title: 'ETS 2022 · Test 8',
   mode: 'full',
   localMedia: true,
-  manualListening: true,
+  manualListening: false,
   paper: true,
   listeningSeconds: 2768,
   readingSeconds: 4500,
@@ -138,7 +140,7 @@ export const testNine = {
   title: 'ETS 2022 · Test 9',
   mode: 'full',
   localMedia: true,
-  manualListening: true,
+  manualListening: false,
   paper: true,
   listeningSeconds: 2756,
   readingSeconds: 4500,
@@ -155,7 +157,7 @@ export const testTen = {
   title: 'ETS 2022 · Test 10',
   mode: 'full',
   localMedia: true,
-  manualListening: true,
+  manualListening: false,
   paper: true,
   listeningSeconds: 2764,
   readingSeconds: 4500,
@@ -380,7 +382,21 @@ for (const [exam, listening, reading, answers] of [
   [testNine, listeningPages, testSevenReadingPages, testNineListening + testNineReading],
   [testTen, listeningPages, testSevenReadingPages, testTenListening + testTenReading],
 ]) {
-  exam.listening = groupsFor(listening, answers);
+  const timing = listeningTiming[exam.id];
+  const groups = groupsFor(listening, answers);
+  if (!timing || timing.sha256 !== exam.media.audio.hash ||
+      timing.windows.length !== groups.length ||
+      timing.windows.some(([id, start, end], i) =>
+        id !== groups[i].questions[0].id || !Number.isFinite(start) ||
+        !Number.isFinite(end) || start < 0 || end <= start ||
+        end > timing.duration || (i > 0 && start < timing.windows[i - 1][2]))) {
+    throw new Error('Mốc Listening không khớp với ' + exam.title);
+  }
+  exam.listeningSeconds = Math.ceil(timing.duration);
+  exam.audioDuration = timing.duration;
+  exam.listening = groups.map((group, i) => ({
+    ...group, start: timing.windows[i][1], end: timing.windows[i][2],
+  }));
   exam.reading = groupsFor(reading, answers);
   exam.listeningQuestions = exam.listening.flatMap(({ questions }) => questions);
   exam.readingQuestions = exam.reading.flatMap(({ questions }) => questions);

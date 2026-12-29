@@ -5,6 +5,13 @@
 .exam-top .brand img { width: 33px; }
 .exam-name { color: var(--text); font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
 .exam-submit { min-width: 110px; }
+.exam-top-actions { margin-left: auto; display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.volume-control { display: flex; align-items: center; gap: 9px; min-height: 38px; padding: 6px 10px; border: 1px solid var(--edge); border-radius: 10px; color: var(--text); font-size: 13px; font-weight: 650; }
+.volume-control .icon { color: var(--blue); flex: none; }
+.volume-control input { width: clamp(76px, 10vw, 130px); accent-color: var(--blue); cursor: pointer; }
+.volume-control output { min-width: 36px; text-align: right; font-variant-numeric: tabular-nums; }
+dialog .volume-control { margin-block: 10px 16px; }
+dialog .volume-control input { flex: 1; width: auto; }
 .live-exam { padding-block: 18px 42px; }
 .exam-stage, .stage, .stages, .time, .exam-audio, .navigator-title, .navigator-title h2, .navigator-note, .nav-legend, .nav-legend span, .question-head, .question-footer, .review-filter { display: flex; align-items: center; gap: 8px; }
 .exam-stage, .question-footer, .navigator-title { justify-content: space-between; }
@@ -26,6 +33,8 @@
 .question-panel { scroll-margin-top: 80px; }
 .question-head { gap: 12px; flex-wrap: wrap; padding: 16px 23px; border-bottom: 1px solid var(--line); }
 .question-head h1, .test-intro h1 { font-size: 20px; letter-spacing: -.02em; }
+.question-range { margin-left: auto; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; font-weight: 700; }
+.part-instruction { padding: 11px 23px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 13px; line-height: 1.5; }
 .enlarge { color: var(--blue); background: var(--night); cursor: zoom-in; }
 .question-head .mark { margin-left: auto; min-height: 36px; padding: 6px 10px; font-size: 13px; }
 .button.mark.marked { color: var(--warning); background: var(--warning-dim); border-color: #ae803c; }
@@ -55,6 +64,8 @@
 .test-intro { padding: 55px 20px; text-align: center; }
 .test-intro .section-icon { margin: 0 auto 12px; width: 54px; height: 54px; }
 .test-intro p { margin-top: 7px; color: var(--muted); }
+.test-intro .tag { display: inline-flex; margin-bottom: 10px; }
+.test-intro .intro-wait { margin-top: 16px; font-size: 13px; color: var(--blue); }
 .navigator { padding: 17px; }
 .navigator-title h2 { font-size: 17px; letter-spacing: -.02em; }
 .navigator-title h2 svg { color: var(--blue); }
@@ -78,6 +89,45 @@
 .nav-legend i { width: 9px; height: 9px; border-radius: 3px; }
 .legend-answer { background: var(--answered); }
 .legend-flag { background: var(--warning); }
+.reading-summary { display: flex; flex-wrap: wrap; gap: 9px 18px; margin-top: 14px; padding-top: 13px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+.reading-summary strong { color: var(--ink); margin-left: 5px; font-variant-numeric: tabular-nums; }
+.review-overview { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+.review-overview > div { min-width: 0; padding: 12px 6px; border: 1px solid var(--line); border-radius: 11px; background: var(--night); text-align: center; }
+.review-overview strong { display: block; font-size: 23px; color: var(--ink); }
+.review-overview span { color: var(--muted); font-size: 12px; }
+.review-tabs { display: flex; flex-wrap: wrap; gap: 7px; }
+.review-tabs button[aria-pressed="true"] { border-color: var(--focus); color: var(--blue); background: var(--blue-dim); }
+.review-groups { max-height: min(45vh, 420px); overflow-y: auto; padding: 4px; margin: 12px 0; }
+.review-groups section + section { margin-top: 14px; }
+.review-groups h3 { font-size: 14px; color: var(--muted); margin-bottom: 5px; }
+.review-grid { grid-template-columns: repeat(10, minmax(0, 1fr)); max-height: none; overflow: visible; }
+.phase-listening .question-panel { min-height: 320px; }
+.phase-listening .question-image { max-height: min(48vh, 450px); }
+.phase-listening .split-question .question-media { position: sticky; top: 90px; }
+.listening-group .option { min-height: 36px; padding: 6px 9px; font-size: 14px; gap: 7px; }
+.listening-group .choices { gap: 6px; margin-top: 9px; }
+.listening-group .letter { width: 23px; height: 23px; font-size: 12px; }
+.listening-group .question + .question { margin-top: 16px; }
+.listening-group .question legend { font-size: 14px; line-height: 1.55; }
+.review-clock { display: flex; align-items: center; justify-content: flex-end; gap: 7px; color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+.review-clock strong { color: var(--ink); font-size: 16px; font-variant-numeric: tabular-nums; }
+.review-clock.low strong { color: var(--danger); }
+
+/* Three questions should be readable together during the short audio intro. */
+@media (min-width: 1200px) {
+  .listening-group:not(.split-question) .question-items { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
+  .listening-group:not(.split-question) .question { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin: 0; background: var(--night); }
+  .listening-group:not(.split-question) .question legend { float: left; margin-bottom: 6px; }
+  .listening-group:not(.split-question) .choices { clear: both; }
+}
+
+@media (max-width: 650px) {
+  .exam-top .header-inner { flex-wrap: wrap; padding-block: 9px; }
+  .exam-top-actions { width: 100%; justify-content: flex-end; }
+  .volume-control { padding: 5px 8px; }
+  .review-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .phase-listening .split-question .question-media { position: static; }
+}
 
 .live-native .question-media img { margin-inline: auto; }
 .live-native .passage img { width: 100%; height: auto; max-height: none; margin-top: 12px; }
