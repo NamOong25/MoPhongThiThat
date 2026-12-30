@@ -238,8 +238,8 @@ svg { flex: none; }
 .cards.rows { grid-template-columns: 1fr; gap: 12px; }
 .exam-card { position: relative; isolation: isolate; display: grid; padding: 15px; align-items: center; grid-template-columns: 36% 1fr; gap: 13px clamp(14px, 1.35vw, 23px); background: linear-gradient(120deg, #182d48d9, #0d192cef 80%); border-color: #b1cfff30; }
 .exam-card::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: radial-gradient(ellipse 70% 120% at var(--spot-x, 50%) var(--spot-y, 50%), #234a815e, transparent); opacity: 0; }
-.cover { width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 12px; grid-row: 1 / 3; background: var(--blue-dim); }
-.cover::before { display: block; content: ""; width: 100%; height: 100%; background: #b7cbe4 url('/studio/listening-reading.jpg') center / cover no-repeat; background-blend-mode: multiply; scale: 1.04; }
+.cover { width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 12px; grid-row: 1 / 3; background: #111d2c; }
+.cover::before { display: block; content: ""; width: 100%; height: 100%; background: #172238 url('/studio/exam-cover.webp') center / cover no-repeat; scale: 1.01; }
 .exam-card-body { align-self: end; }
 .exam-card h3 { font-size: clamp(17px, 1.48vw, 21px); letter-spacing: -.022em; }
 .card-meta { display: flex; flex-wrap: wrap; gap: 5px 14px; margin-top: 9px; font-size: 12.5px; color: var(--muted); font-weight: 600; }
