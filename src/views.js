@@ -109,7 +109,7 @@ export function examScreen({ exam, attempt, group, seconds, audioStatus, reading
   const questionPanel = `<section class="panel question-panel" aria-label="${exam.paper ? 'Phiếu trả lời' : 'Nội dung câu hỏi'}">
         ${group ? `<div class="question-head"><span class="tag tag-part">Part ${group.part}</span><h1>${parts[group.part].title}</h1>${listening ? `<span class="question-range">Câu ${displayed[0].id}${displayed.length > 1 ? '–' + displayed.at(-1).id : ''}</span>` : ''}${zoom}${listening ? '' : `<button class="button secondary mark ${attempt.marked[question.id] ? 'marked' : ''}" data-action="mark" data-id="${question.id}" aria-pressed="${Boolean(attempt.marked[question.id])}">${icon('flag', 16)}${attempt.marked[question.id] ? 'Đã đánh dấu' : 'Mark for review'}</button>`}</div><p class="part-instruction">${partInstructions[group.part]}</p>${questionBody(group, displayed, attempt, exam.paper)}${footer}` : `<div class="test-intro"><span class="section-icon listening">${icon('headphones', 25)}</span><span class="tag tag-part">Part ${listeningPart}</span><h1>${parts[listeningPart].title}</h1><p>${partInstructions[listeningPart]}</p><p class="intro-wait">Đang nghe hướng dẫn hoặc chuyển câu. Câu hỏi sẽ tự xuất hiện theo audio.</p></div>`}
       </section>`;
-  return `<header class="topbar exam-top"><div class="header-inner">${brand(false)}<span class="exam-name">${escape(exam.title)} · ${escape(attempt.candidate)}</span><div class="exam-top-actions">${listening ? volumeControl(volume) : `${button('Review', 'review-nav', 'secondary compact', 'grid')}${button('Finish test · Nộp bài', 'confirm-submit', 'primary compact exam-submit', 'check')}`}</div></div></header>
+  return `<header class="topbar exam-top"><div class="header-inner">${brand(false)}<span class="exam-name">${escape(exam.title)} · ${escape(attempt.candidate)}</span><div class="exam-top-actions">${listening ? volumeControl(volume) : `${button('Review', 'review-nav', 'secondary compact', 'grid')}${button('Finish test · Nộp bài', 'confirm-submit', 'primary compact exam-submit', 'check')}`}${button('Thoát', 'confirm-exit', 'secondary compact exam-exit', 'logout')}</div></div></header>
     <main class="container live-exam ${listening ? 'phase-listening' : 'phase-reading'} ${exam.paper ? 'live-paper' : (exam.localMedia || exam.scan) ? 'live-native' : ''}" data-scene="exam">
       <div class="exam-stage panel"><div class="stages"><div class="stage ${listening ? 'stage-active' : 'stage-done'}">${icon(listening ? 'headphones' : 'check', 19)}<span>Listening</span></div><div class="stage ${listening ? '' : 'stage-active'}">${icon('book', 19)}<span>Reading</span></div></div>
       <div class="time ${seconds <= 60 ? 'time-low' : ''}" id="timer" role="timer" aria-label="${listening ? 'Thời lượng audio còn lại' : 'Thời gian Reading còn lại'}">${icon('clock', 19)}<strong>${clockText(seconds)}</strong></div></div>
@@ -177,7 +177,7 @@ const overview = (result) => {
 };
 
 export function historyScreen(history, account, message) {
-  const statuses = { restarted: 'Bài dở', interrupted: 'Tự nộp do gián đoạn', timeout: 'Tự nộp khi hết giờ' };
+  const statuses = { restarted: 'Bài dở', interrupted: 'Tự nộp do gián đoạn', timeout: 'Tự nộp khi hết giờ', exited: 'Thoát sớm' };
   return `${header(account, 'history')}<main class="container subpage" data-scene="history">
     <div class="section-heading"><div class="eyebrow">${icon('history')}${escape(account.username)}</div><h1>Lịch sử làm bài <span class="count">${history.length}</span></h1></div>
     ${message ? `<p class="notice" role="status">${escape(message)}</p>` : ''}
@@ -283,7 +283,7 @@ export function resultQuestionBody(result, questionId, exam, onlyMistakes = fals
 
 export function resultScreen(result, onlyMistakes, account) {
   const summary = overview(result);
-  const status = result.reason === 'timeout' ? ' · Tự nộp khi hết giờ' : result.reason === 'interrupted' ? ' · Tự nộp do gián đoạn' : '';
+  const status = result.reason === 'timeout' ? ' · Tự nộp khi hết giờ' : result.reason === 'interrupted' ? ' · Tự nộp do gián đoạn' : result.reason === 'exited' ? ' · Thoát sớm' : '';
   const listeningScore = estimatedSectionScore(result.listening);
   const readingScore = estimatedSectionScore(result.reading);
   const estimate = listeningScore !== null && readingScore !== null

@@ -432,7 +432,7 @@ function showGuide() {
     <li><strong>Vào phòng thi</strong>Nhập tên đăng nhập, chọn đề và kiểm tra âm thanh trước khi bắt đầu.</li>
     <li><strong>Listening · 100 câu</strong>Audio chỉ phát một lượt, câu hỏi tự chuyển theo bản ghi âm. Không được quay lại hoặc xem trước nhóm khác. Part 3–4 chỉ hiện ba câu của nhóm đang nghe. Có thể chỉnh âm lượng nhưng không dừng hoặc tua audio.</li>
     <li><strong>Reading · 100 câu</strong>Bạn có 75 phút. Di chuyển tự do trong Reading, dùng Mark for review và Review để kiểm tra bài làm. Hết giờ hệ thống tự nộp.</li>
-    <li><strong>Nộp bài</strong>Chọn Nộp bài để xem kết quả. Nếu tải lại hoặc đóng trang, hệ thống sẽ chốt bài. Bạn có thể xem lại đáp án trong Lịch sử.</li>
+      <li><strong>Nộp bài hoặc thoát</strong>Chọn Nộp bài để xem kết quả. Nếu chọn Thoát khi đang thi, bài sẽ được chốt và lưu cả câu bỏ trống. Tải lại hoặc đóng trang cũng sẽ chốt bài; không có chế độ làm tiếp.</li>
   </ol><div class="dialog-actions"><button type="button" class="button primary" data-action="close">Đã hiểu ${icon('check', 17)}</button></div>`, 'book');
 }
 
@@ -570,15 +570,24 @@ async function prepare(id) {
     <form id="start-form">${available ? '' : '<p class="notice">Đề thi hoặc audio chưa tải được. Hãy đóng hộp thoại, tải lại trang và thử lại.</p>'}<p class="start-status access-message" role="status"></p><div class="dialog-actions"><button class="button secondary" type="button" data-action="close">Quay lại</button><button class="button primary" type="submit" ${available ? '' : 'disabled'}>Bắt đầu Listening ${icon('arrow', 17)}</button></div></form>`);
 }
 
-function submit() {
+function submit(reason = 'submitted') {
   const exam = activeExam();
-  if (!exam || store.active?.phase !== 'reading') return;
+  if (!exam || !store.active || (reason !== 'exited' && store.active.phase !== 'reading')) return;
   resultId = store.active.id;
-  store = writeStore(finishAttempt(store, exam, Date.now(), 'submitted'));
+  store = writeStore(finishAttempt(store, exam, Date.now(), reason));
   syncResults();
   if (dialog.open) dialog.close();
   onlyMistakes = false;
   navigate('result');
+}
+
+function showExitDialog() {
+  const exam = activeExam();
+  if (!exam || !store.active) return;
+  const questions = exam.listeningQuestions.concat(exam.readingQuestions);
+  const answered = questions.filter(({ id }) => store.active.answers[id] !== undefined).length;
+  const blank = questions.length - answered;
+  openDialog('Thoát bài thi?', `<div class="review-overview"><div><strong>${answered}</strong><span>Đã trả lời</span></div><div><strong>${blank}</strong><span>Bỏ trống</span></div><div><strong>${questions.length}</strong><span>Tổng số câu</span></div></div><p>Bài thi sẽ kết thúc ngay. Hệ thống lưu toàn bộ đáp án đã chọn và các câu bỏ trống vào lịch sử. Bạn có thể xem kết quả nhưng không thể tiếp tục lượt thi này.</p><div class="dialog-actions"><button type="button" class="button secondary" data-action="close">Quay lại bài thi</button><button type="button" class="button primary" data-action="exit-now">Thoát và lưu ${icon('logout', 17)}</button></div>`, 'logout');
 }
 
 function showSubmitDialog() {
@@ -741,6 +750,8 @@ async function action(event) {
     }
     case 'confirm-submit': if (view === 'exam') showSubmitDialog(); break;
     case 'submit': if (view === 'exam') submit(); break;
+    case 'confirm-exit': if (view === 'exam') showExitDialog(); break;
+    case 'exit-now': if (view === 'exam') submit('exited'); break;
     case 'jump': jump(Number(id)); break;
     case 'review-nav': showReadingReview(); break;
     case 'review-filter': {

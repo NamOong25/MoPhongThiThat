@@ -67,7 +67,7 @@ export function waitingScreen(account, message) {
 
 const date = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'medium', timeStyle: 'short' });
 const accessLabels = { allowed: 'Được làm bài', pending: 'Chờ duyệt', blocked: 'Đã chặn' };
-const resultLabels = { restarted: 'Bài dở', timeout: 'Hết giờ', interrupted: 'Tự nộp khi rời trang' };
+const resultLabels = { restarted: 'Bài dở', timeout: 'Hết giờ', interrupted: 'Tự nộp khi rời trang', exited: 'Thoát sớm' };
 
 export function adminScreen({ users, selected, history, message }) {
   return `<header class="topbar"><div class="header-inner">${brand(false)}${identity('admin')}</div></header>

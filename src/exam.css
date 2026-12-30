@@ -5,6 +5,8 @@
 .exam-top .brand img { width: 33px; }
 .exam-name { color: var(--text); font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
 .exam-submit { min-width: 110px; }
+.button.secondary.exam-exit { color: var(--danger); border-color: #ff61724d; background: var(--accent-dim); white-space: nowrap; }
+.button.secondary.exam-exit:hover { border-color: var(--accent); background: #522531; }
 .exam-top-actions { margin-left: auto; display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .volume-control { display: flex; align-items: center; gap: 9px; min-height: 38px; padding: 6px 10px; border: 1px solid var(--edge); border-radius: 10px; color: var(--text); font-size: 13px; font-weight: 650; }
 .volume-control .icon { color: var(--blue); flex: none; }

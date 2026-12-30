@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { ets2027Exams } from '../src/ets-2027.js';
 import { paperExams } from '../src/paper-exam.js';
 import { newAttempt, groupAt, finishAttempt, beginReading } from '../src/session.js';
-import { home, historyScreen, resultQuestionBody, examScreen } from '../src/views.js';
+import { home, historyScreen, resultQuestionBody, examScreen, resultScreen } from '../src/views.js';
 import access from '../api/access.js';
 import solution from '../api/solution.js';
 
@@ -64,6 +64,34 @@ test('Edition switch shows ten exams, history keeps 2022 separate',()=>{
   const record={id:'old',examId:'ets-2022-test-1',title:'ETS 2022 · Test 1',endedAt:Date.now(),listening:{correct:2,total:100},reading:{correct:3,total:100}};
   assert.doesNotMatch(historyScreen([record],user),/view-solutions/);
 });
+test('Early exit is available in both phases and retains every unanswered question',()=>{
+  for (const exam of [paperExams[0], ets2027Exams[0]]) {
+    const account = user;
+    const listening = newAttempt(exam, account.username, 1000);
+    const reading = beginReading(listening, exam, 2000);
+    for (const attempt of [listening, reading]) {
+      const isListening = attempt.phase === 'listening';
+      const group = isListening ? exam.listening[0] : exam.reading[0];
+      const current = { ...attempt, readingPosition: 101 };
+      const html = examScreen({ exam, attempt: current, group, seconds: 100, audioStatus: 'playing' });
+      assert.match(html, /data-action="confirm-exit"/);
+      const q = group.questions[0];
+      for (const answers of [{}, { [q.id]: q.correct }]) {
+        const store = finishAttempt({ active: { ...current, answers }, history: [] }, exam, 3000, 'exited');
+        assert.equal(store.active, null);
+        assert.equal(store.history.length, 1);
+        const result = store.history[0];
+        assert.equal(result.reason, 'exited');
+        assert.equal(result.questions.length, 200);
+        assert.equal(result.questions.filter(item => item.selected === null).length, 200 - Object.keys(answers).length);
+        assert.equal(result.listening.answered + result.reading.answered, Object.keys(answers).length);
+        assert.match(historyScreen([result], account), /Thoát sớm/);
+        const resultHtml = resultScreen(result, false, account);
+        assert.equal((resultHtml.match(/class="result-cell result-blank"/g) || []).length, 200 - Object.keys(answers).length);
+      }
+    }
+  }
+});
 test('Server starts and grades ETS 2027; PDF requires matching submitted attempt and login',async()=>{
   const secret='unit-test-session-secret-'.repeat(3);
   const old={};for(const [key,value] of Object.entries({TOEIC_SESSION_SECRET:secret,UPSTASH_REDIS_REST_URL:'https://redis.test',UPSTASH_REDIS_REST_TOKEN:'fake-test-only'})){old[key]=process.env[key];process.env[key]=value;}
@@ -93,5 +121,18 @@ test('Server starts and grades ETS 2027; PDF requires matching submitted attempt
     assert.equal((await get(id,'../part7')).statusCode,400);
     store.set('toeic:accounts:v1:users|another','allowed');
     assert.equal((await get(id,'part7',{cookie:'toeic_session='+token('another')})).statusCode,404);
+    for (const testExam of [paperExams[0], ets2027Exams[0]]) {
+      for (const answers of [{}, { 1: testExam.listeningQuestions[0].correct, 101: testExam.readingQuestions[0].correct }]) {
+        const startedEarly = await post({action:'start', examId:testExam.id});
+        assert.equal(startedEarly.statusCode,200);
+        const issued = JSON.parse(startedEarly.body);
+        assert.equal((await post({ action:'finish', ticket:issued.ticket, answers, reason:'exited' })).statusCode,200);
+        const saved = JSON.parse(store.get('toeic:accounts:v1:history:'+user.username+'|'+issued.id));
+        assert.equal(saved.reason,'exited');
+        assert.equal(saved.questions.length,200);
+        assert.equal(saved.questions.filter(question => question.selected === null).length,200-Object.keys(answers).length);
+        assert.equal(saved.listening.correct+saved.reading.correct,Object.keys(answers).length);
+      }
+    }
   }finally{globalThis.fetch=originalFetch;for(const [key,value] of Object.entries(old)){if(value===undefined)delete process.env[key];else process.env[key]=value;}}
 });
