@@ -1,3 +1,5 @@
+export const DEFAULT_EXAM_YEAR = '2027';
+
 export const sections = {
   listening: { name: 'Listening', vietnamese: 'Nghe hiểu', seconds: 45 * 60, count: 100 },
   reading: { name: 'Reading', vietnamese: 'Đọc hiểu', seconds: 75 * 60, count: 100 },

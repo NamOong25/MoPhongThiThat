@@ -55,6 +55,10 @@ for (const exam of ets2027Exams) {
 }
 test('Edition switch shows ten exams, history keeps 2022 separate',()=>{
   const all=[...paperExams,...ets2027Exams];
+  const initial=home(all,[],user,false);
+  assert.equal((initial.match(/data-action="prepare" data-id="ets-2027-/g)||[]).length,10);
+  assert.match(initial,/data-id="2027" aria-pressed="true"/);
+  assert.doesNotMatch(initial,/data-action="prepare" data-id="ets-2022-/);
   for (const year of ['2022','2027']) {
     const html=home(all,[],user,false,'grid',year);
     assert.equal((html.match(/data-action="prepare"/g)||[]).length,10);

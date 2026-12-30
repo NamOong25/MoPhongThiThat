@@ -1,5 +1,5 @@
 import { icon } from './icons.js';
-import { parts, sections } from './exams.js';
+import { DEFAULT_EXAM_YEAR, parts, sections } from './exams.js';
 import { clockText, estimatedSectionScore } from './session.js';
 
 export const letter = (value) => 'ABCD'[value] ?? '—';
@@ -60,7 +60,7 @@ function examCard(exam, unavailable, index) {
   </article>`;
 }
 
-export function home(exams, errors, account, unfinished, layout = 'grid', year = '2022') {
+export function home(exams, errors, account, unfinished, layout = 'grid', year = DEFAULT_EXAM_YEAR) {
   const available = exams.filter(exam => !exam.archived && exam.id.startsWith(`ets-${year}-`));
   return `${header(account)}<main class="container home" data-scene="home">${hero()}
     <section class="exam-list" aria-labelledby="exam-list-title">

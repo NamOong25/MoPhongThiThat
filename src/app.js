@@ -1,5 +1,5 @@
 import { accessRequest, adminScreen, signInScreen, waitingScreen } from './access.js';
-import { loadCatalog } from './exams.js';
+import { DEFAULT_EXAM_YEAR, loadCatalog } from './exams.js';
 import { icon } from './icons.js';
 import { changeLayout, trackSpotlight } from './motion.js';
 import { paperExams } from './paper-exam.js';
@@ -18,7 +18,7 @@ let errors = [];
 let store = readStore();
 let view = 'home';
 let layout = 'grid';
-let selectedYear = '2022';
+let selectedYear = DEFAULT_EXAM_YEAR;
 let resultId;
 let demoSound;
 let player;
@@ -298,6 +298,7 @@ async function applyAccount(next) {
   resultId = undefined;
   store = useUserStore(account?.role === 'user' ? account.username : undefined);
   view = 'home';
+  selectedYear = DEFAULT_EXAM_YEAR;
   readingReview = false;
   onlyMistakes = false;
   if (account?.role === 'user' && account.allowed && store.active) {
