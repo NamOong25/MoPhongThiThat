@@ -19,6 +19,7 @@ let store = readStore();
 let view = 'home';
 let layout = 'grid';
 let selectedYear = DEFAULT_EXAM_YEAR;
+let selectedHistoryYear = 'all';
 let resultId;
 let demoSound;
 let player;
@@ -128,7 +129,7 @@ function render({ preserveFocus = false } = {}) {
     const entries = new Map(remoteHistory.map((result) => [result.id, result]));
     for (const result of store.history) entries.set(result.id, result);
     const history = [...entries.values()].sort((a, b) => b.endedAt - a.endedAt);
-    app.innerHTML = historyScreen(history, account, accessMessage);
+    app.innerHTML = historyScreen(history, account, accessMessage, selectedHistoryYear);
   } else {
     app.innerHTML = home(exams, errors, account, Boolean(store.active), layout, selectedYear);
   }
@@ -299,6 +300,7 @@ async function applyAccount(next) {
   store = useUserStore(account?.role === 'user' ? account.username : undefined);
   view = 'home';
   selectedYear = DEFAULT_EXAM_YEAR;
+  selectedHistoryYear = 'all';
   readingReview = false;
   onlyMistakes = false;
   if (account?.role === 'user' && account.allowed && store.active) {
@@ -704,6 +706,12 @@ async function action(event) {
       selectedYear = id;
       render({ preserveFocus: true });
       app.querySelector(`[data-action="exam-year"][data-id="${id}"]`)?.focus({ preventScroll: true });
+      break;
+    }
+    case 'history-year': {
+      if (view !== 'history' || !['all', '2022', '2027'].includes(id) || selectedHistoryYear === id) break;
+      selectedHistoryYear = id;
+      render({ preserveFocus: true });
       break;
     }
     case 'view-result':

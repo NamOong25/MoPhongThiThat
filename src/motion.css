@@ -1,11 +1,11 @@
 /* Only the chosen option and playback indicator move during a test. */
 @media (hover: hover) {
   .nav-tab:hover, .access-link:hover, .help-link:hover { color: var(--accent); }
-  .button.primary:hover:not(:disabled), .exam-card:hover .start:not(:disabled) { background: #d02440; box-shadow: 0 6px 22px -5px #cc163b80, inset 0 1px #ffffff30; color: white; }
+  .button.primary:hover:not(:disabled), .exam-card:hover .start:not(:disabled) { background: #315f48; box-shadow: 0 5px 15px -5px #214d3b39; color: #fffdf7; }
   .button.secondary:hover:not(:disabled,.marked), .icon-button:hover { background: var(--blue-dim); color: var(--ink); border-color: var(--focus); }
-  .button.logout:hover { color: var(--danger); background: var(--accent-dim); }
+  .button.logout:hover { color: var(--danger); background: var(--danger-dim); }
   .option:hover:not(:has(input:checked)), .q-number:not(.answered):hover { background: var(--raised); border-color: var(--focus); }
-  .exam-card:hover { box-shadow: 0 12px 30px -8px #000a19b3; border-color: #52739c; }
+  .exam-card:hover { box-shadow: 0 10px 25px -8px #214d3b30; border-color: #9db5a1; }
   .exam-card.spotlight-active::before { opacity: 1; }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -28,7 +28,7 @@
   .scene-enter .access-link { animation-delay: .2s; }
   .scene-enter .accent path { stroke-dasharray: 1; animation: draw .65s .32s var(--ease) backwards; }
   .scene-enter[data-scene=login] .access-visual, .scene-enter .hero { animation: uncover .85s var(--ease) backwards; }
-  .access-entry::before { animation: stage-light 10s ease-in-out infinite alternate; }
+  /* Keep the paper background steady; only entrance and interaction motion. */
   .scene-enter[data-scene=login] .sky img, .scene-enter .hero .sky img { animation: settle 1.35s var(--ease) backwards; }
   .scene-enter .exam-card { animation-delay: calc(.1s + min(var(--order), 6) * .052s); }
   .exam-card { transition: border-color .3s, box-shadow .35s, transform .4s var(--ease); }

@@ -176,15 +176,26 @@ const overview = (result) => {
   return { correct: listening.correct + reading.correct, total: listening.total + reading.total, blank: listening.total + reading.total - listening.answered - reading.answered };
 };
 
-export function historyScreen(history, account, message) {
+export function historyScreen(history, account, message, year = 'all') {
   const statuses = { restarted: 'Bài dở', interrupted: 'Tự nộp do gián đoạn', timeout: 'Tự nộp khi hết giờ', exited: 'Thoát sớm' };
+  const entries = year === 'all' ? history : history.filter(result => result.examId?.startsWith(`ets-${year}-`));
+  const latest = entries[0];
+  const listening = estimatedSectionScore(latest?.listening);
+  const reading = estimatedSectionScore(latest?.reading);
+  const summary = listening !== null && reading !== null ? `<section class="history-summary" aria-label="Điểm ước tính bài gần nhất">
+      <div class="panel history-metric history-metric-total"><span>${icon('target', 19)}Điểm ước tính gần nhất</span><strong>${listening + reading}<small>/990</small></strong></div>
+      <div class="panel history-metric"><span>${icon('headphones', 19)}Listening</span><strong>${listening}<small>/495</small></strong></div>
+      <div class="panel history-metric"><span>${icon('book', 19)}Reading</span><strong>${reading}<small>/495</small></strong></div>
+    </section><p class="history-estimate-note">Điểm tham khảo theo quy đổi tuyến tính, không phải điểm chuẩn hóa chính thức của ETS.</p>` : '';
   return `${header(account, 'history')}<main class="container subpage" data-scene="history">
-    <div class="section-heading"><div class="eyebrow">${icon('history')}${escape(account.username)}</div><h1>Lịch sử làm bài <span class="count">${history.length}</span></h1></div>
+    <div class="section-heading history-heading"><div><h1>Lịch sử làm bài <span class="count">${entries.length}</span></h1><p>Kết quả và lời giải từng đề thi của bạn.</p></div>
+      <div class="year-switch history-year-switch" role="group" aria-label="Lọc lịch sử theo bộ đề">${[['all','Tất cả'],['2022','ETS 2022'],['2027','ETS 2027']].map(([value,label]) => `<button type="button" data-action="history-year" data-id="${value}" aria-pressed="${year === value}">${label}</button>`).join('')}</div></div>
     ${message ? `<p class="notice" role="status">${escape(message)}</p>` : ''}
-    ${history.length ? `<section class="panel table-panel history-panel"><div class="table-scroll"><table><thead><tr><th>Đề thi</th><th>Thời điểm nộp</th><th>Số câu đúng</th><th></th></tr></thead><tbody>${history.map((result) => {
+    ${summary}
+    ${entries.length ? `<section class="panel table-panel history-panel"><div class="table-scroll"><table><thead><tr><th>Đề thi</th><th>Thời điểm nộp</th><th>Số câu đúng</th><th></th></tr></thead><tbody>${entries.map((result) => {
       const { correct, total } = overview(result);
       const status = statuses[result.reason];
-      return `<tr><td><strong>${escape(result.title)}</strong>${status ? ` <span class="tag">${status}</span>` : ''}</td>
+      return `<tr><td><strong>${escape(result.title)}</strong>${status ? ` <span class="tag">${status}</span>` : ''}<span class="history-section-scores">Listening ${result.listening.correct}/${result.listening.total} · Reading ${result.reading.correct}/${result.reading.total}</span></td>
         <td><span class="submitted">${icon('calendar', 16)}${dateFormat.format(result.endedAt)}</span></td>
         <td><div class="mini-score"><strong>${correct}/${total}</strong><span><i style="width:${total ? correct / total * 100 : 0}%"></i></span></div></td>
         <td><div class="history-actions">${/^ets-2027-test-(10|[1-9])$/.test(result.examId) ? button('Xem lời giải PDF', 'view-solutions', 'secondary compact solution-button', 'book', result.id) : ''}${button('Xem bài', 'view-result', 'secondary compact', 'chevron', result.id)}</div></td></tr>`;
@@ -289,7 +300,7 @@ export function resultScreen(result, onlyMistakes, account) {
   const estimate = listeningScore !== null && readingScore !== null
     ? `<section class="panel scaled-score" aria-label="Điểm TOEIC ước tính"><div><span class="eyebrow">Điểm TOEIC ước tính</span><strong>${listeningScore + readingScore}<small>/990</small></strong><p>Tham khảo theo quy đổi tuyến tính, không phải điểm chuẩn hóa chính thức của ETS.</p></div><div class="scaled-components"><div><span>Listening</span><strong>${listeningScore}<small>/495</small></strong></div><div><span>Reading</span><strong>${readingScore}<small>/495</small></strong></div></div></section>` : '';
   return `${header(account, 'history')}<main class="container subpage" data-scene="result">${button('Về danh sách đề thi', 'home', 'secondary compact', 'left')}
-    <div class="section-heading result-heading"><h1>Kết quả làm bài</h1><p>${escape(result.title)} · ${escape(result.candidate)} · <time>${dateFormat.format(result.endedAt)}</time>${status}</p></div>
+    <div class="section-heading result-heading"><div><div class="eyebrow">${icon('target', 18)}Kết quả làm bài</div><h1>${escape(result.title)}</h1><p>${escape(result.candidate)} · <time>${dateFormat.format(result.endedAt)}</time>${status}</p></div>${/^ets-2027-test-(10|[1-9])$/.test(result.examId) ? button('Lời giải PDF', 'view-solutions', 'secondary compact solution-button', 'book', result.id) : ''}</div>
     ${estimate}<div class="result-summary">
       ${scorePanel('total', 'Số câu đúng', summary.correct, summary.total, `${summary.blank} câu bỏ trống`)}
       ${['listening','reading'].map((key) => scorePanel(key, sections[key].name, result[key].correct, result[key].total, `${result[key].answered} câu đã trả lời`)).join('')}

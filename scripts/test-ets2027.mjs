@@ -7,6 +7,7 @@ import { ets2027Exams } from '../src/ets-2027.js';
 import { paperExams } from '../src/paper-exam.js';
 import { newAttempt, groupAt, finishAttempt, beginReading } from '../src/session.js';
 import { home, historyScreen, resultQuestionBody, examScreen, resultScreen } from '../src/views.js';
+import { adminScreen } from '../src/access.js';
 import access from '../api/access.js';
 import solution from '../api/solution.js';
 
@@ -95,6 +96,32 @@ test('Early exit is available in both phases and retains every unanswered questi
       }
     }
   }
+});
+test('Ivory & Forest history filters and administration statistics use real records', () => {
+  const makeResult = (exam, at) => {
+    const attempt = newAttempt(exam, user.username, at - 7200000);
+    return finishAttempt({ active: attempt, history: [] }, exam, at, 'submitted').history[0];
+  };
+  const old = makeResult(paperExams[0], 7200000);
+  const recent = makeResult(ets2027Exams[0], 14400000);
+  const records = [recent, old];
+  const all = historyScreen(records, user, '');
+  assert.match(all, /history-metric-total/);
+  assert.equal((all.match(/data-action="view-result"/g) || []).length, 2);
+  const filtered = historyScreen(records, user, '', '2027');
+  assert.equal((filtered.match(/data-action="view-result"/g) || []).length, 1);
+  assert.match(filtered, /data-action="history-year" data-id="2027" aria-pressed="true"/);
+  assert.doesNotMatch(historyScreen(records, user, '', '2022'), /data-action="view-solutions"/);
+  assert.match(resultScreen(recent, false, user), /data-action="view-solutions"/);
+  const admin = adminScreen({ users: [
+    { username: 'sample1', access: 'allowed' },
+    { username: 'sample2', access: 'pending' },
+    { username: 'sample3', access: 'blocked' },
+  ], selected: null, history: [], message: '' });
+  assert.match(admin, /admin-summary/);
+  assert.match(admin, /Tổng tài khoản<\/span><strong>3<\/strong>/);
+  assert.match(admin, /Đã cấp quyền<\/span><strong>1<\/strong>/);
+  assert.match(admin, /Chờ duyệt<\/span><strong>1<\/strong>/);
 });
 test('Server starts and grades ETS 2027; PDF requires matching submitted attempt and login',async()=>{
   const secret='unit-test-session-secret-'.repeat(3);

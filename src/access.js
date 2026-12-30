@@ -72,7 +72,12 @@ const resultLabels = { restarted: 'Bài dở', timeout: 'Hết giờ', interrupt
 export function adminScreen({ users, selected, history, message }) {
   return `<header class="topbar"><div class="header-inner">${brand(false)}${identity('admin')}</div></header>
     <main class="container subpage admin-page" data-scene="admin">
-    <div class="section-heading"><div class="eyebrow">${icon('shield')}Quản trị viên</div><h1>Quản trị phòng thi</h1></div>
+    <div class="section-heading"><div class="eyebrow">${icon('shield')}Quản trị viên</div><h1>Quản lý người dùng</h1><p>Cấp quyền làm bài và xem lịch sử thi.</p></div>
+    <section class="admin-summary" aria-label="Thống kê tài khoản">
+      <div class="panel admin-metric"><span>${icon('users', 19)}Tổng tài khoản</span><strong>${users.length}</strong></div>
+      <div class="panel admin-metric"><span>${icon('check', 19)}Đã cấp quyền</span><strong>${users.filter(user => user.access === 'allowed').length}</strong></div>
+      <div class="panel admin-metric"><span>${icon('hourglass', 19)}Chờ duyệt</span><strong>${users.filter(user => user.access === 'pending').length}</strong></div>
+    </section>
     <section class="panel admin-panel"><h2>${icon('users', 21)}Quyền làm bài <span class="count">${users.length}</span></h2>
       <form id="allow-form" class="admin-add"><label class="visually-hidden" for="new-user">Username</label>
         <div class="input-shell">${icon('user')}<input id="new-user" name="username" placeholder="Nhập username" required maxlength="30" autocapitalize="none" spellcheck="false"></div>
