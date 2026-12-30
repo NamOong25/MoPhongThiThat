@@ -3,6 +3,7 @@ import { loadCatalog } from './exams.js';
 import { icon } from './icons.js';
 import { changeLayout, trackSpotlight } from './motion.js';
 import { paperExams } from './paper-exam.js';
+import { ets2027Exams } from './ets-2027.js';
 import { loadPaperContent } from './paper-content.js';
 import { currentPaperFiles, loadPaperFiles } from './paper-files.js';
 import { renderPaperPdf } from './paper-pdf.js';
@@ -17,6 +18,7 @@ let errors = [];
 let store = readStore();
 let view = 'home';
 let layout = 'grid';
+let selectedYear = '2022';
 let resultId;
 let demoSound;
 let player;
@@ -128,7 +130,7 @@ function render({ preserveFocus = false } = {}) {
     const history = [...entries.values()].sort((a, b) => b.endedAt - a.endedAt);
     app.innerHTML = historyScreen(history, account, accessMessage);
   } else {
-    app.innerHTML = home(exams, errors, account, Boolean(store.active), layout);
+    app.innerHTML = home(exams, errors, account, Boolean(store.active), layout, selectedYear);
   }
   revealScene();
   if (!storageAvailable && !app.querySelector('.storage-notice')) {
@@ -482,7 +484,7 @@ async function downloadExamAudio(exam, signal, status) {
   } else {
     blob = await response.blob();
   }
-  if (exam.localMedia) {
+  if (exam.media?.audio?.hash) {
     if (blob.size !== exam.media.audio.size) throw new Error('File audio tải về chưa đầy đủ.');
     status.textContent = 'Đang xác minh audio và mốc chuyển câu…';
     const digest = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
@@ -560,7 +562,7 @@ async function prepare(id) {
     await loadPaperFiles(exam);
     if (selectedExam !== id || view !== 'home' || readStore().active) return;
   }
-  const listeningTime = exam.localMedia ? clockText(exam.listeningSeconds) : '45 phút';
+  const listeningTime = clockText(exam.listeningSeconds);
   const available = !exam.paper && (!exam.localMedia || currentPaperFiles(exam));
   openDialog('Chuẩn bị vào thi', `<div class="exam-brief"><strong>${escape(exam.title)}</strong>
     <div><span>${icon('headphones', 17)}Listening · ${listeningTime}</span><span>${icon('book', 17)}Reading · ${exam.readingSeconds / 60} phút</span></div></div>
@@ -671,6 +673,29 @@ async function action(event) {
       navigate('history');
       await refreshHistory();
       break;
+    case 'view-solutions': {
+      if (view !== 'history' && view !== 'result') break;
+      const record = store.history.find(item => item.id === id) ?? remoteHistory.find(item => item.id === id);
+      if (!record || !/^ets-2027-test-(10|[1-9])$/.test(record.examId)) break;
+      await syncResults();
+      if (account?.role !== 'user') break;
+      const pending = store.history.find(item => item.id === id)?.ticket;
+      if (pending) {
+        openDialog('Lời giải chi tiết', '<p class="notice">Bài thi chưa đồng bộ. Kiểm tra mạng rồi mở lại lời giải.</p>', 'book');
+        break;
+      }
+      openDialog('Lời giải chi tiết', `<p class="solution-subtitle">${escape(record.title)} · Chọn tài liệu PDF để xem.</p><div class="solution-grid">${[
+        ['listening','Listening · Part 1–4','headphones'], ['part5','Reading · Part 5','book'], ['part6','Reading · Part 6','book'], ['part7','Reading · Part 7','book']
+      ].map(([part,label,symbol]) => `<a class="solution-link" href="/api/solution?attempt=${encodeURIComponent(id)}&part=${part}" target="_blank" rel="noopener"><span class="solution-icon">${icon(symbol,22)}</span><span><strong>${label}</strong><small>PDF chữa chi tiết</small></span>${icon('arrow',17)}</a>`).join('')}</div>`, 'book');
+      break;
+    }
+    case 'exam-year': {
+      if (view !== 'home' || !['2022','2027'].includes(id) || selectedYear === id) break;
+      selectedYear = id;
+      render({ preserveFocus: true });
+      app.querySelector(`[data-action="exam-year"][data-id="${id}"]`)?.focus({ preventScroll: true });
+      break;
+    }
     case 'view-result':
       if (view !== 'history') break;
       resultId = id;
@@ -707,7 +732,7 @@ async function action(event) {
     case 'resume-audio': if (view === 'exam') playListening(); break;
     case 'enlarge': {
       if (view !== 'exam' || !store.active) break;
-      const pictures = [...app.querySelectorAll('.question-media img')];
+      const pictures = [...app.querySelectorAll('.question-media img, .scan-question')];
       if (pictures.length) {
         openDialog('Xem hình đề thi', '<div class="image-detail" tabindex="0"></div>', 'zoom');
         dialog.querySelector('.image-detail').append(...pictures.map((picture) => picture.cloneNode()));
@@ -815,10 +840,10 @@ try {
     return prepared;
   }))]);
   ({ exams, errors } = catalog);
-  exams.push(...structured);
+  exams.push(...structured, ...ets2027Exams);
 } catch (error) {
   errors = [error.message];
-  exams.push(...paperExams);
+  exams.push(...paperExams, ...ets2027Exams);
 }
 try {
   const { account: current } = await accessRequest('status');

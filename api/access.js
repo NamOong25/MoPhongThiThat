@@ -4,6 +4,7 @@ import { promisify } from 'node:util';
 import { accountData } from '../server/account-data.js';
 import { loadCatalog } from '../src/exams.js';
 import { paperExams } from '../src/paper-exam.js';
+import { ets2027Exams } from '../src/ets-2027.js';
 import { finishAttempt } from '../src/session.js';
 
 const derive = promisify(scrypt);
@@ -105,7 +106,7 @@ function loadExams() {
     if (!/^[a-z0-9._-]+\.json$/i.test(name)) return { ok: false };
     const text = await readFile(new URL(`../public/exams/${name}`, import.meta.url), 'utf8');
     return { ok: true, json: () => JSON.parse(text) };
-  }).then(({ exams }) => exams.concat(paperExams)).catch((error) => {
+  }).then(({ exams }) => exams.concat(paperExams, ets2027Exams)).catch((error) => {
     catalog = undefined;
     throw error;
   });
@@ -124,10 +125,14 @@ async function history(data, name) {
   return rows.map(([, value]) => JSON.parse(value)).sort((a, b) => b.endedAt - a.endedAt);
 }
 
+export function readSession(request, secret) {
+  const token = request.headers.cookie?.split(';').map((item) => item.trim()).find((item) => item.startsWith(`${cookieName}=`))?.slice(cookieName.length + 1);
+  return verify(token, 'session', secret);
+}
+
 async function dispatch(body, request, response, secret, data) {
   const { action } = body;
-  const token = request.headers.cookie?.split(';').map((item) => item.trim()).find((item) => item.startsWith(`${cookieName}=`))?.slice(cookieName.length + 1);
-  const session = verify(token, 'session', secret);
+  const session = readSession(request, secret);
   const allowed = async (name) => await data.get('users', name) === 'allowed';
   const account = async (claims) => claims ? {
     username: claims.username,

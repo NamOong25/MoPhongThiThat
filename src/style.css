@@ -362,3 +362,11 @@ svg { flex: none; }
   .access-panel h1 { margin-block: 6px 10px; }
   .access-form { margin-top: 16px; }
 }
+
+/* ETS edition switch: follows the existing midnight/stage palette. */
+.exam-list-actions { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.year-switch { display:flex; align-items:center; gap:4px; padding:4px; border:1px solid rgba(137,180,229,.23); border-radius:13px; background:rgba(16,31,52,.83); }
+.year-switch button { border:0; border-radius:9px; padding:10px 17px; background:transparent; color:#a9bcd5; font:inherit; font-size:13px; font-weight:750; cursor:pointer; transition:background .2s,color .2s,box-shadow .2s; white-space:nowrap; }
+.year-switch button:hover { color:#fff; background:rgba(123,174,234,.1); }
+.year-switch button[aria-pressed=true] { color:#fff; background:linear-gradient(125deg,#304a73,#733149); box-shadow:0 3px 12px #080f1baa,inset 0 0 0 1px #e86d8148; }
+@media(max-width:600px) { .exam-list .section-heading { flex-wrap:wrap; gap:10px; } .exam-list-actions { width:100%; justify-content:space-between; } .year-switch button { padding:9px 13px; } }

@@ -3,6 +3,7 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "functions": {
-    "api/access.js": { "includeFiles": "public/exams/*.json" }
+    "api/access.js": { "includeFiles": "public/exams/*.json" },
+    "api/solution.js": { "includeFiles": "solution-files/ets-2027/**/*.pdf" }
   }
 }

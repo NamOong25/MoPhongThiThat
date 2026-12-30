@@ -5,6 +5,7 @@ import { extname, resolve, sep } from 'node:path';
 import { loadEnvFile } from 'node:process';
 import { fileURLToPath } from 'node:url';
 import access from '../api/access.js';
+import solution from '../api/solution.js';
 
 try {
   loadEnvFile(fileURLToPath(new URL('../.env.local', import.meta.url)));
@@ -45,6 +46,7 @@ const server = createServer(async (request, response) => {
   try {
     const path = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
     if (path === '/api/access') return await access(request, response);
+    if (path === '/api/solution') return await solution(request, response);
     if (!['GET', 'HEAD'].includes(request.method)) return response.writeHead(405).end();
     const isSource = !preview && path.startsWith('/src/');
     const folder = resolve(root, preview || path === '/' ? '.' : isSource ? 'src' : 'public');

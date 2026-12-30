@@ -60,13 +60,13 @@ function examCard(exam, unavailable, index) {
   </article>`;
 }
 
-export function home(exams, errors, account, unfinished, layout = 'grid') {
-  const available = exams.filter((exam) => !exam.archived);
+export function home(exams, errors, account, unfinished, layout = 'grid', year = '2022') {
+  const available = exams.filter(exam => !exam.archived && exam.id.startsWith(`ets-${year}-`));
   return `${header(account)}<main class="container home" data-scene="home">${hero()}
     <section class="exam-list" aria-labelledby="exam-list-title">
       <div class="section-heading"><h2 id="exam-list-title">Danh sách đề thi <span class="count">${available.length}</span></h2>
-        <div class="layouts" role="group" aria-label="Kiểu hiển thị">${[['grid','Dạng lưới'],['list','Dạng danh sách']].map(([name,label]) =>
-          `<button type="button" class="icon-button" data-action="layout" data-id="${name}" aria-pressed="${layout === name}" title="${label}" aria-label="${label}">${icon(name, 19)}</button>`).join('')}</div>
+        <div class="exam-list-actions"><div class="year-switch" role="group" aria-label="Bộ đề ETS">${['2022','2027'].map(value => `<button type="button" data-action="exam-year" data-id="${value}" aria-pressed="${year === value}">ETS ${value}</button>`).join('')}</div><div class="layouts" role="group" aria-label="Kiểu hiển thị">${[['grid','Dạng lưới'],['list','Dạng danh sách']].map(([name,label]) =>
+          `<button type="button" class="icon-button" data-action="layout" data-id="${name}" aria-pressed="${layout === name}" title="${label}" aria-label="${label}">${icon(name, 19)}</button>`).join('')}</div></div>
       </div>
       ${errors.map((error) => `<p class="notice">${escape(error)}</p>`).join('')}
       ${unfinished ? '<p class="notice" role="status">Bạn có bài thi chưa nộp. Hãy nộp bài trong tab đang làm, hoặc tải lại trang này nếu tab đó đã đóng.</p>' : ''}
@@ -104,13 +104,13 @@ export function examScreen({ exam, attempt, group, seconds, audioStatus, reading
   const intro = listening ? `<div class="exam-audio" id="audio-status">${audioContent(audioStatus)}</div>` : '';
   const nextAction = next ? 'jump' : 'review-nav';
   const footer = navigable ? `<div class="question-footer"><button class="button secondary" data-action="jump" data-id="${previous?.id ?? ''}" ${previous ? '' : 'disabled'}>${icon('left', 17)}Back · Câu trước</button><button class="button primary" data-action="${nextAction}" data-id="${next?.id ?? ''}">${next ? 'Next · Câu tiếp' : 'Review · Rà soát'}${icon('arrow', 17)}</button></div>` : '';
-  const zoom = group?.image || group?.passages?.some((passage) => passage.image)
+  const zoom = group?.image || group?.passages?.some((passage) => passage.image) || displayed.some(question => question?.scan)
     ? `<button type="button" data-action="enlarge" class="icon-button enlarge" title="Phóng to hình" aria-label="Phóng to hình">${icon('zoom', 21)}</button>` : '';
   const questionPanel = `<section class="panel question-panel" aria-label="${exam.paper ? 'Phiếu trả lời' : 'Nội dung câu hỏi'}">
         ${group ? `<div class="question-head"><span class="tag tag-part">Part ${group.part}</span><h1>${parts[group.part].title}</h1>${listening ? `<span class="question-range">Câu ${displayed[0].id}${displayed.length > 1 ? '–' + displayed.at(-1).id : ''}</span>` : ''}${zoom}${listening ? '' : `<button class="button secondary mark ${attempt.marked[question.id] ? 'marked' : ''}" data-action="mark" data-id="${question.id}" aria-pressed="${Boolean(attempt.marked[question.id])}">${icon('flag', 16)}${attempt.marked[question.id] ? 'Đã đánh dấu' : 'Mark for review'}</button>`}</div><p class="part-instruction">${partInstructions[group.part]}</p>${questionBody(group, displayed, attempt, exam.paper)}${footer}` : `<div class="test-intro"><span class="section-icon listening">${icon('headphones', 25)}</span><span class="tag tag-part">Part ${listeningPart}</span><h1>${parts[listeningPart].title}</h1><p>${partInstructions[listeningPart]}</p><p class="intro-wait">Đang nghe hướng dẫn hoặc chuyển câu. Câu hỏi sẽ tự xuất hiện theo audio.</p></div>`}
       </section>`;
   return `<header class="topbar exam-top"><div class="header-inner">${brand(false)}<span class="exam-name">${escape(exam.title)} · ${escape(attempt.candidate)}</span><div class="exam-top-actions">${listening ? volumeControl(volume) : `${button('Review', 'review-nav', 'secondary compact', 'grid')}${button('Finish test · Nộp bài', 'confirm-submit', 'primary compact exam-submit', 'check')}`}</div></div></header>
-    <main class="container live-exam ${listening ? 'phase-listening' : 'phase-reading'} ${exam.paper ? 'live-paper' : exam.localMedia ? 'live-native' : ''}" data-scene="exam">
+    <main class="container live-exam ${listening ? 'phase-listening' : 'phase-reading'} ${exam.paper ? 'live-paper' : (exam.localMedia || exam.scan) ? 'live-native' : ''}" data-scene="exam">
       <div class="exam-stage panel"><div class="stages"><div class="stage ${listening ? 'stage-active' : 'stage-done'}">${icon(listening ? 'headphones' : 'check', 19)}<span>Listening</span></div><div class="stage ${listening ? '' : 'stage-active'}">${icon('book', 19)}<span>Reading</span></div></div>
       <div class="time ${seconds <= 60 ? 'time-low' : ''}" id="timer" role="timer" aria-label="${listening ? 'Thời lượng audio còn lại' : 'Thời gian Reading còn lại'}">${icon('clock', 19)}<strong>${clockText(seconds)}</strong></div></div>
       ${intro}
@@ -151,8 +151,9 @@ function questionBody(group, questions, attempt, paper) {
     return `<article class="passage">${heading}${paragraphs}${picture}</article>`;
   }).join('');
   const media = questionImage + passages;
-  const lettersOnly = paper || group.part <= 2;
-  return `<div class="question-body ${media && group.part >= 3 ? 'split-question' : ''} ${group.part >= 3 && group.part <= 4 ? 'listening-group' : ''}" lang="${paper ? 'vi' : 'en'}">${media ? `<div class="question-media">${media}</div>` : ''}<div class="question-items">${questions.map((question) => `<fieldset class="question" data-question="${question.id}"><legend>${paper ? `Câu ${question.id}` : `<span>${question.id}.</span> ${group.part <= 2 ? (group.part === 1 ? 'Choose the best description.' : 'Choose the best response.') : escape(question.prompt)}`}</legend>
+  const lettersOnly = paper || group.part <= 2 || questions.some(question => question.scan);
+  return `<div class="question-body ${media && group.part >= 3 ? 'split-question' : ''} ${group.part >= 3 && group.part <= 4 ? 'listening-group' : ''}" lang="${paper ? 'vi' : 'en'}">${media ? `<div class="question-media">${media}</div>` : ''}<div class="question-items">${questions.map((question) => `<fieldset class="question" data-question="${question.id}"><legend>${paper || question.scan ? `Câu ${question.id}` : `<span>${question.id}.</span> ${group.part <= 2 ? (group.part === 1 ? 'Choose the best description.' : 'Choose the best response.') : escape(question.prompt)}`}</legend>
+    ${question.scan ? `<img class="scan-question" src="${escape(question.scan)}" alt="Câu ${question.id} và các lựa chọn trong đề gốc">` : ''}
     <div class="choices ${lettersOnly ? 'choices-inline' : ''}">${question.options.map((option, index) => `<label class="option"><input type="radio" name="question-${question.id}" value="${index}" ${attempt.answers[question.id] === index ? 'checked' : ''}><span class="letter">${letter(index)}</span>${lettersOnly ? '' : `<span>${escape(option)}</span>`}</label>`).join('')}</div></fieldset>`).join('')}</div></div>`;
 }
 
@@ -186,7 +187,7 @@ export function historyScreen(history, account, message) {
       return `<tr><td><strong>${escape(result.title)}</strong>${status ? ` <span class="tag">${status}</span>` : ''}</td>
         <td><span class="submitted">${icon('calendar', 16)}${dateFormat.format(result.endedAt)}</span></td>
         <td><div class="mini-score"><strong>${correct}/${total}</strong><span><i style="width:${total ? correct / total * 100 : 0}%"></i></span></div></td>
-        <td>${button('Xem bài', 'view-result', 'secondary compact', 'chevron', result.id)}</td></tr>`;
+        <td><div class="history-actions">${/^ets-2027-test-(10|[1-9])$/.test(result.examId) ? button('Xem lời giải PDF', 'view-solutions', 'secondary compact solution-button', 'book', result.id) : ''}${button('Xem bài', 'view-result', 'secondary compact', 'chevron', result.id)}</div></td></tr>`;
     }).join('')}</tbody></table></div></section>` : `<section class="panel empty-state"><div class="empty-icon">${icon('notes', 35)}</div><h2>Chưa có bài làm</h2><p>Kết quả sẽ xuất hiện ở đây sau khi bạn nộp bài.</p>${button('Chọn đề thi', 'home', 'primary', 'grid')}</section>`}
     </main>`;
 }
@@ -268,7 +269,7 @@ export function resultQuestionBody(result, questionId, exam, onlyMistakes = fals
     <div class="result-detail-meta"><span class="tag tag-part">Part ${question.part} · ${escape(parts[question.part]?.title)}</span><span class="tag ${status === 'correct' ? 'tag-success' : status === 'wrong' ? 'tag-wrong' : ''}">${resultStatusMark(status)} ${label}</span></div>
     <div class="result-answer-summary"><div class="result-answer-card result-${status}"><span>Bạn chọn</span><strong>${question.selected == null ? 'Bỏ trống' : letter(question.selected)}</strong></div><div class="result-answer-card result-correct"><span>Đáp án đúng</span><strong>${letter(question.correct)}</strong></div></div>
     ${context ? `<div class="result-question-context">${context}</div>` : ''}
-    <h3 class="result-question-prompt" ${question.prompt ? 'lang="en"' : ''}>${escape(question.prompt || parts[question.part]?.vietnamese || 'Nội dung câu hỏi')}</h3>
+    ${question.scan ? `<img class="scan-question result-scan" src="${escape(question.scan)}" alt="Câu ${question.id} trong đề gốc">` : `<h3 class="result-question-prompt" ${question.prompt ? 'lang="en"' : ''}>${escape(question.prompt || parts[question.part]?.vietnamese || 'Nội dung câu hỏi')}</h3>`}
     ${!question.prompt && question.part >= 3 && documentUrl && group?.page ? `<a class="button secondary compact" href="${escape(documentUrl)}#page=${group.page}" target="_blank" rel="noopener">${icon('papers', 16)} Mở trang đề gốc</a>` : ''}
     <div class="result-answer-options">${options.map((option, index) => {
       const selected = question.selected === index, correct = question.correct === index;

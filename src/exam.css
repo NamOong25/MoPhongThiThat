@@ -231,3 +231,13 @@ dialog p, .guide { color: var(--muted); line-height: 1.7; font-size: 14px; }
   .dialog-heading .section-icon { width: 34px; height: 34px; }
   .dialog-heading { gap: 8px; }
 }
+
+/* Imported scans retain the exact wording and typography of the provided papers. */
+.scan-question { display:block; width:auto; max-width:100%; height:auto; margin:0 auto 12px; border-radius:5px; background:#fff; }
+.question:has(.scan-question) legend { margin-bottom:8px; }
+.question:has(.scan-question) .choices-inline { clear:both; }
+.live-native .question:has(.scan-question) { min-width:0; }
+@media(min-width:960px) {
+  .live-native .listening-group:not(.split-question):has(.scan-question) .question-items { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .live-native .exam-columns:has(.listening-group):has(.scan-question) { grid-template-columns:minmax(0,1fr); }
+}
