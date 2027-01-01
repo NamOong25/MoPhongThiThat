@@ -1,6 +1,7 @@
 import { accessRequest, adminScreen, signInScreen, waitingScreen } from './access.js';
 import { DEFAULT_EXAM_YEAR, loadCatalog } from './exams.js';
 import { icon } from './icons.js';
+import { createListeningPractice } from './practice.js';
 import { changeLayout, trackSpotlight } from './motion.js';
 import { paperExams } from './paper-exam.js';
 import { ets2027Exams } from './ets-2027.js';
@@ -12,6 +13,7 @@ import { audioContent, escape, examScreen, historyScreen, home, readingReviewBod
 
 const app = document.querySelector('#app');
 const dialog = document.querySelector('#dialog');
+const practice = createListeningPractice({ render: () => { if (view === 'practice') render(); } });
 trackSpotlight(app);
 let exams = [];
 let errors = [];
@@ -130,6 +132,8 @@ function render({ preserveFocus = false } = {}) {
     for (const result of store.history) entries.set(result.id, result);
     const history = [...entries.values()].sort((a, b) => b.endedAt - a.endedAt);
     app.innerHTML = historyScreen(history, account, accessMessage, selectedHistoryYear);
+  } else if (view === 'practice') {
+    app.innerHTML = practice.screen(account);
   } else {
     app.innerHTML = home(exams, errors, account, Boolean(store.active), layout, selectedYear);
   }
@@ -143,6 +147,7 @@ function render({ preserveFocus = false } = {}) {
 }
 
 function navigate(page) {
+  if (page !== 'practice') practice.stop();
   if (page !== 'exam') {
     if (view === 'exam' && store.active?.id === visibleAttempt) return;
     releaseRoom();
@@ -294,6 +299,7 @@ async function applyAccount(next) {
   releaseRoom();
   stopPlayer();
   account = next;
+  practice.reset(next);
   accessMessage = '';
   users = [];
   selectedUser = undefined;
@@ -713,9 +719,11 @@ async function action(event) {
     return;
   }
   if (account?.role !== 'user' || !account.allowed) return;
+  if (view === 'practice' && action.startsWith('practice-')) return practice.action(action, id);
   tick();
   switch (action) {
     case 'home': navigate('home'); break;
+    case 'practice': if (view !== 'exam') { navigate('practice'); practice.ensure(); } break;
     case 'history':
       if (view === 'exam') break;
       accessMessage = '';
@@ -865,8 +873,10 @@ function changeVolume({ target }) {
   try { localStorage.setItem('toeic-studio-volume', String(volume)); } catch {}
 }
 app.addEventListener('input', changeVolume);
+app.addEventListener('input', ({target}) => { if (view === 'practice' && target.matches('[data-practice-input]')) practice.input(target); });
 dialog.addEventListener('input', changeVolume);
 app.addEventListener('change', ({ target }) => {
+  if (view === 'practice' && target.matches('[data-practice-test],[data-practice-wrong]')) return practice.change(target);
   if (target.dataset.action === 'toggle-review') {
     readingReview = target.checked;
     render({ preserveFocus: true });

@@ -17,10 +17,10 @@ export function identity(username) {
     <button type="button" class="button logout" data-action="logout" title="Đăng xuất" aria-label="Đăng xuất">${icon('logout', 19)}<span>Đăng xuất</span></button></div>`;
 }
 
-function header(account, active = 'home') {
+export function header(account, active = 'home') {
   return `<header class="topbar"><div class="header-inner">${brand()}
     <nav aria-label="Điều hướng">
-      ${[['home','grid','Đề thi'], ['history','history','Lịch sử']].map(([action, symbol, text]) =>
+      ${[['home','grid','Đề thi'], ['history','history','Lịch sử'], ['practice','headphones','Ôn Listening']].map(([action, symbol, text]) =>
         `<button type="button" class="nav-tab" data-action="${action}" ${active === action ? 'aria-current="page"' : ''}>${icon(symbol, 19)}${text}</button>`).join('')}
     </nav>
     <div class="account-actions">
