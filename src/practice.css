@@ -40,6 +40,10 @@
 .practice-line-head { margin-bottom:10px; }
 .practice-duration { color:var(--muted); font-size:12px; margin-left:6px; }
 .practice-play { min-width:86px; }
+.practice-play-actions { display:flex; align-items:center; justify-content:flex-end; gap:6px; flex-wrap:wrap; }
+.practice-timing-note { display:block; color:var(--muted); font-size:11px; margin-top:4px; }
+.practice-expanded { white-space:nowrap; }
+@media(max-width:480px) { .practice-line-head{align-items:flex-start;gap:6px}.practice-play-actions{gap:5px}.practice-expanded,.practice-play{font-size:12px;padding-inline:8px;min-width:unset} }
 .practice-line textarea { width:100%; border:1px solid var(--edge); border-radius:9px; padding:11px; background:var(--surface); color:var(--ink); resize:vertical; font:inherit; min-height:63px; font-size:14px; }
 .practice-line textarea:focus { outline:2px solid var(--focus); outline-offset:1px; }
 .practice-line-actions { justify-content:flex-end; flex-wrap:wrap; margin-top:10px; }
