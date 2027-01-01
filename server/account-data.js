@@ -14,18 +14,27 @@ async function readLocal() {
   }
 }
 
-function localWrite(group, field, value, onlyNew) {
+function localMutation(change) {
   const operation = writes.then(async () => {
     const data = await readLocal();
-    const fields = data[group] ?? {};
-    if (onlyNew && Object.hasOwn(fields, field)) return;
-    data[group] = { ...fields, [field]: value };
+    const result = change(data);
     await writeFile(incomingFile, JSON.stringify(data), { mode: 0o600 });
     await rename(incomingFile, dataFile);
+    return result;
   });
   writes = operation.catch(() => {});
   return operation;
 }
+
+function localWrite(group, field, value, onlyNew) {
+  return localMutation(data => {
+    const fields = data[group] ?? {};
+    if (onlyNew && Object.hasOwn(fields, field)) return;
+    data[group] = { ...fields, [field]: value };
+  });
+}
+
+const localField = (data, group, field) => Object.hasOwn(data[group] ?? {}, field) ? data[group][field] : null;
 
 export function accountData() {
   const redisUrl = process.env.UPSTASH_REDIS_REST_URL;
@@ -46,6 +55,12 @@ export function accountData() {
     return {
       get: (group, field) => redis('HGET', key(group), field),
       set: (group, field, value, onlyNew = false) => redis(onlyNew ? 'HSETNX' : 'HSET', key(group), field, value),
+      deleteUser: (name, revision) => redis('EVAL',
+        'if redis.call("HDEL", KEYS[1], ARGV[1]) == 0 then return 0 end; redis.call("DEL", KEYS[2]); redis.call("HSET", KEYS[3], ARGV[1], ARGV[2]); return 1',
+        3, key('users'), key(`history:${name}`), key('revisions'), name, revision),
+      saveResult: (name, revision, id, result) => redis('EVAL',
+        'if redis.call("HEXISTS", KEYS[1], ARGV[1]) == 0 then return 0 end; if (redis.call("HGET", KEYS[3], ARGV[1]) or "") ~= ARGV[2] then return 0 end; redis.call("HSETNX", KEYS[2], ARGV[3], ARGV[4]); return 1',
+        3, key('users'), key(`history:${name}`), key('revisions'), name, revision, id, result),
       entries: async (group) => {
         const flat = await redis('HGETALL', key(group));
         const entries = [];
@@ -68,6 +83,24 @@ export function accountData() {
       return Object.hasOwn(fields, field) ? fields[field] : null;
     },
     set: localWrite,
+    deleteUser(name, revision) {
+      return localMutation(data => {
+        if (!Object.hasOwn(data.users ?? {}, name)) return 0;
+        delete data.users[name];
+        delete data[`history:${name}`];
+        data.revisions = { ...data.revisions, [name]: revision };
+        return 1;
+      });
+    },
+    saveResult(name, revision, id, result) {
+      return localMutation(data => {
+        if (!Object.hasOwn(data.users ?? {}, name) || (localField(data, 'revisions', name) ?? '') !== revision) return 0;
+        const group = `history:${name}`;
+        const fields = data[group] ?? {};
+        if (!Object.hasOwn(fields, id)) data[group] = { ...fields, [id]: result };
+        return 1;
+      });
+    },
     async entries(group) {
       await writes;
       return Object.entries((await readLocal())[group] ?? {});

@@ -14,6 +14,7 @@ const paths = {
   volume: '<path d="M15 8a5 5 0 0 1 0 8" /><path d="M17.7 5a9 9 0 0 1 0 14" /><path d="M6 15h-2a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h2l3.5 -4.5a.8 .8 0 0 1 1.5 .5v14a.8 .8 0 0 1 -1.5 .5l-3.5 -4.5" />',
   check: '<path d="M5 12l5 5l10 -10" />',
   close: '<path d="M18 6l-12 12" /><path d="M6 6l12 12" />',
+  trash: '<path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3" />',
   flag: '<path d="M5 14h14l-4.5 -4.5l4.5 -4.5h-14v16" />',
   chevron: '<path d="M9 6l6 6l-6 6" />',
   logout: '<path d="M10 8v-2a2 2 0 0 1 2 -2h7a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-7a2 2 0 0 1 -2 -2v-2" /><path d="M15 12h-12l3 -3" /><path d="M6 15l-3 -3" />',

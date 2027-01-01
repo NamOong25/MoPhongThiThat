@@ -236,14 +236,14 @@ function sendResult(result) {
 
 function syncResults() {
   if (syncing) return syncing;
-  const owner = account?.username;
+  const owner = account;
   const pending = store.history.filter(({ ticket }) => ticket);
   if (account?.role !== 'user' || !pending.length) return Promise.resolve();
   syncing = (async () => {
     for (const result of pending) {
-      if (account?.username !== owner) break;
+      if (account !== owner) break;
       await sendResult(result);
-      if (account?.username !== owner) break;
+      if (account !== owner) break;
       const current = readStore();
       store = writeStore({ ...current, history: current.history.map((record) => {
         if (record.id !== result.id) return record;
@@ -251,8 +251,10 @@ function syncResults() {
         return saved;
       }) });
     }
-  })().catch((error) => {
-    if (account?.username === owner) accessMessage = `Bài làm đã lưu trên trình duyệt. Chưa đồng bộ: ${error.message}`;
+  })().catch(async (error) => {
+    if (account !== owner) return;
+    if (error.status === 401) return showExpiredAccount();
+    accessMessage = `Bài làm đã lưu trên trình duyệt. Chưa đồng bộ: ${error.message}`;
   }).finally(() => { syncing = undefined; });
   return syncing;
 }
@@ -271,6 +273,7 @@ async function refreshHistory() {
       return { ...result, questions: result.questions.map((question) => ({ ...questions.get(question.id), ...question })) };
     });
   } catch (error) {
+    if (account === owner && error.status === 401) return showExpiredAccount();
     if (account === owner) accessMessage ||= error.message;
   }
   if (account === owner && view === 'history') render();
@@ -297,14 +300,14 @@ async function applyAccount(next) {
   userHistory = [];
   remoteHistory = [];
   resultId = undefined;
-  store = useUserStore(account?.role === 'user' ? account.username : undefined);
+  store = useUserStore(account?.role === 'user' ? account.username : undefined, account?.revision);
   view = 'home';
   selectedYear = DEFAULT_EXAM_YEAR;
   selectedHistoryYear = 'all';
   readingReview = false;
   onlyMistakes = false;
   if (account?.role === 'user' && account.allowed && store.active) {
-    const release = await reserveExam(account.username);
+    const release = await reserveExam(account.username, account.revision);
     try {
       store = readStore();
       if (release && store.active) {
@@ -317,6 +320,12 @@ async function applyAccount(next) {
   }
   render();
   if (account?.role === 'user') syncResults();
+}
+
+async function showExpiredAccount() {
+  await applyAccount(null);
+  accessMessage = 'Phiên đăng nhập không còn hợp lệ. Hãy đăng nhập lại.';
+  render();
 }
 
 function updateAudioStatus(status) {
@@ -518,7 +527,7 @@ dialog.addEventListener('submit', async (event) => {
     status.textContent = 'Đang tải trước toàn bộ audio. Đồng hồ chưa chạy…';
     readyUrl = await downloadExamAudio(exam, AbortSignal.any([controller.signal, AbortSignal.timeout(180000)]), status);
     if (!dialog.open || !form.isConnected || account?.username !== owner) return;
-    release = await reserveExam(owner);
+    release = await reserveExam(owner, account.revision);
     store = readStore();
     if (!release || store.active) throw new Error('Hãy nộp bài đang làm trước khi bắt đầu lượt mới.');
     status.textContent = 'Đang mở phòng thi…';
@@ -541,7 +550,8 @@ dialog.addEventListener('submit', async (event) => {
     navigate('exam');
     playListening();
   } catch (error) {
-    if (error.name !== 'AbortError') status.textContent = error.message;
+    if (error.status === 401 && account?.username === owner) await showExpiredAccount();
+    else if (error.name !== 'AbortError') status.textContent = error.message;
   } finally {
     if (readyUrl) URL.revokeObjectURL(readyUrl);
     if (startDownload === controller) startDownload = undefined;
@@ -642,6 +652,33 @@ async function action(event) {
     adminLogin = !adminLogin;
     accessMessage = '';
     return render();
+  }
+  if (action === 'access-delete' && account?.role === 'admin') {
+    if (!users.some(user => user.username === id)) return;
+    openDialog('Xóa username?', `<p>Bạn có chắc muốn xóa <strong>${escape(id)}</strong>?</p><p class="delete-warning">Quyền làm bài và toàn bộ lịch sử thi đã lưu trên máy chủ của username này sẽ bị xóa vĩnh viễn. Nếu đăng nhập lại, người dùng phải được cấp quyền mới.</p><p class="access-message" role="status"></p><div class="dialog-actions"><button type="button" class="button secondary" data-action="close" autofocus>Hủy</button><button type="button" class="button primary confirm-delete" data-action="access-delete-confirm" data-id="${escape(id)}">${icon('trash', 17)}Xác nhận xóa</button></div>`, 'trash');
+    return;
+  }
+  if (action === 'access-delete-confirm' && account?.role === 'admin') {
+    target.disabled = true;
+    const owner = account;
+    try {
+      const response = await accessRequest('delete-user', { username: id });
+      if (account !== owner) return;
+      users = response.users;
+      if (selectedUser === id) { selectedUser = undefined; userHistory = []; }
+      if (dialog.open) dialog.close();
+      accessMessage = `Đã xóa username ${id}.`;
+      render();
+    } catch (error) {
+      if (account !== owner) return;
+      if (error.status === 401) return showExpiredAccount();
+      const message = dialog.open && target.isConnected ? dialog.querySelector('.access-message') : null;
+      if (message) message.textContent = error.message;
+      else { accessMessage = error.message; render(); }
+    } finally {
+      target.disabled = false;
+    }
+    return;
   }
   if (action === 'logout' || action === 'refresh-access' || action === 'access-toggle' || action === 'access-history') {
     target.disabled = true;

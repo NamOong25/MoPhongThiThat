@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { createHash, createHmac, randomUUID } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { readFile, stat } from 'node:fs/promises';
+import { readFile, stat, mkdtemp, mkdir, copyFile, unlink, rmdir } from 'node:fs/promises';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { pathToFileURL } from 'node:url';
 import { test } from 'node:test';
 import { ets2027Exams } from '../src/ets-2027.js';
 import { paperExams } from '../src/paper-exam.js';
@@ -122,6 +125,7 @@ test('Ivory & Forest history filters and administration statistics use real reco
   assert.match(admin, /Tổng tài khoản<\/span><strong>3<\/strong>/);
   assert.match(admin, /Đã cấp quyền<\/span><strong>1<\/strong>/);
   assert.match(admin, /Chờ duyệt<\/span><strong>1<\/strong>/);
+  assert.equal((admin.match(/data-action="access-delete"/g) || []).length, 3);
 });
 test('Server starts and grades ETS 2027; PDF requires matching submitted attempt and login',async()=>{
   const secret='unit-test-session-secret-'.repeat(3);
@@ -130,13 +134,34 @@ test('Server starts and grades ETS 2027; PDF requires matching submitted attempt
   globalThis.fetch=async (_url,options)=>{
     const [command,key,field,value]=JSON.parse(options.body); const combined=key+'|'+field;
     if(command==='HGET')return {ok:true,json:async()=>({result:store.get(combined)??null})};
+    if(command==='HSET'){store.set(combined,value);return {ok:true,json:async()=>({result:1})};}
     if(command==='HSETNX'){if(!store.has(combined))store.set(combined,value);return {ok:true,json:async()=>({result:1})};}
+    if(command==='HGETALL')return {ok:true,json:async()=>({result:[...store].filter(([k])=>k.startsWith(key+'|')).flatMap(([k,v])=>[k.slice(key.length+1),v])})};
+    if(command==='EVAL'){
+      const [,script,count,...params]=JSON.parse(options.body);
+      const [usersKey,historyKey,revisionsKey]=params.slice(0,count);
+      const [name,revision,id,result]=params.slice(count);
+      const userKey=usersKey+'|'+name, revisionKey=revisionsKey+'|'+name;
+      let saved=0;
+      if(script.includes('HDEL')){
+        if(store.delete(userKey)){
+          for(const k of store.keys())if(k.startsWith(historyKey+'|'))store.delete(k);
+          store.set(revisionKey,revision);saved=1;
+        }
+      }else if(script.includes('HSETNX')){
+        if(store.has(userKey)&&(store.get(revisionKey)??'')===revision){
+          const k=historyKey+'|'+id;if(!store.has(k))store.set(k,result);saved=1;
+        }
+      }else if(script.includes('INCR'))saved=1;
+      else throw new Error('Unexpected mock script');
+      return {ok:true,json:async()=>({result:saved})};
+    }
     throw new Error('Unexpected mock command '+command);
   };
-  const token=(username)=>{const claims=Buffer.from(JSON.stringify({type:'session',username,role:'user',expires:Date.now()+3600000})).toString('base64url');return claims+'.'+createHmac('sha256',secret).update(claims).digest('base64url');};
+  const token=(username,role='user')=>{const claims=Buffer.from(JSON.stringify({type:'session',username,role,expires:Date.now()+3600000})).toString('base64url');return claims+'.'+createHmac('sha256',secret).update(claims).digest('base64url');};
   const call=async (handler,request)=>{const response={statusCode:0,headers:{},setHeader(k,v){this.headers[k]=v;},end(body){this.body=body;}};await handler(request,response);return response;};
   const headers={'content-type':'application/json',cookie:'toeic_session='+token(user.username)};
-  const post=body=>call(access,{method:'POST',headers,body});
+  const post=(body,otherHeaders=headers)=>call(access,{method:'POST',headers:otherHeaders,body});
   const get=(attempt,part,otherHeaders=headers)=>call(solution,{method:'GET',headers:otherHeaders,url:'/api/solution?attempt='+attempt+'&part='+part});
   try{
     const exam=ets2027Exams[9];
@@ -165,5 +190,59 @@ test('Server starts and grades ETS 2027; PDF requires matching submitted attempt
         assert.equal(saved.listening.correct+saved.reading.correct,Object.keys(answers).length);
       }
     }
+    const adminHeaders={...headers,cookie:'toeic_session='+token('admin','admin')};
+    const otherRecordKey='toeic:accounts:v1:history:another|'+id;
+    store.set(otherRecordKey,JSON.stringify(stored));
+    assert.equal((await post({action:'delete-user',username:user.username})).statusCode,403);
+    assert.equal((await post({action:'delete-user',username:user.username},{'content-type':'application/json'})).statusCode,401);
+    assert.equal((await post({action:'delete-user',username:'admin'},adminHeaders)).statusCode,400);
+    const deleted=await post({action:'delete-user',username:user.username},adminHeaders);
+    assert.equal(deleted.statusCode,200);
+    assert.deepEqual(JSON.parse(deleted.body).users,[{username:'another',access:'allowed'}]);
+    assert.ok(store.has(otherRecordKey));
+    assert.ok(![...store.keys()].some(k=>k.startsWith('toeic:accounts:v1:history:'+user.username+'|')));
+    assert.equal((await post({action:'delete-user',username:user.username},adminHeaders)).statusCode,404);
+    assert.deepEqual(JSON.parse((await post({action:'status'})).body),{account:null});
+    for(const body of [{action:'history'},{action:'start',examId:exam.id},{action:'finish',ticket,answers}])assert.equal((await post(body)).statusCode,401);
+    assert.equal((await get(id,'part7')).statusCode,401);
+    assert.deepEqual(JSON.parse((await post({action:'user-history',username:user.username},adminHeaders)).body).history,[]);
+    const relogin=await post({action:'login',username:user.username},{'content-type':'application/json'});
+    assert.equal(relogin.statusCode,200);
+    const {account}=JSON.parse(relogin.body);assert.equal(account.allowed,false);assert.ok(account.revision);
+    const newHeaders={...headers,cookie:relogin.headers['Set-Cookie'].split(';')[0]};
+    assert.equal((await post({action:'start',examId:exam.id},newHeaders)).statusCode,403);
+    assert.equal((await post({action:'set-access',username:user.username,allowed:true},adminHeaders)).statusCode,200);
+    assert.equal((await post({action:'finish',ticket,answers},newHeaders)).statusCode,403);
+    assert.equal((await post({action:'start',examId:exam.id})).statusCode,401);
+    assert.equal((await get(id,'part7',newHeaders)).statusCode,404);
+    assert.deepEqual(JSON.parse((await post({action:'history'},newHeaders)).body).history,[]);
+    const newStart=await post({action:'start',examId:exam.id},newHeaders);assert.equal(newStart.statusCode,200);
+    assert.equal((await post({action:'finish',ticket:JSON.parse(newStart.body).ticket,answers},newHeaders)).statusCode,200);
   }finally{globalThis.fetch=originalFetch;for(const [key,value] of Object.entries(old)){if(value===undefined)delete process.env[key];else process.env[key]=value;}}
+});
+
+test('Local account deletion clears history and prevents stale result writes',async()=>{
+  // Run against an isolated copy, never the real local account file.
+  const dir=await mkdtemp(join(tmpdir(),'toeic-account-test-'));
+  const moduleDir=join(dir,'server');await mkdir(moduleDir);
+  const path=join(moduleDir,'account-data.mjs');
+  await copyFile(new URL('../server/account-data.js',import.meta.url),path);
+  const old={};for(const key of ['UPSTASH_REDIS_REST_URL','UPSTASH_REDIS_REST_TOKEN','VERCEL']){old[key]=process.env[key];delete process.env[key];}
+  try{
+    const {accountData}=await import(pathToFileURL(path));const db=accountData();
+    await db.set('users','example','allowed');await db.set('users','other','pending');
+    assert.equal(await db.saveResult('example','','attempt','result'),1);
+    assert.equal(await db.deleteUser('example','new-revision'),1);
+    assert.equal(await db.get('users','example'),null);assert.deepEqual(await db.entries('history:example'),[]);
+    assert.equal(await db.get('users','other'),'pending');assert.equal(await db.get('revisions','example'),'new-revision');
+    assert.equal(await db.saveResult('example','','attempt','result'),0);
+    await db.set('users','example','allowed');
+    assert.equal(await db.saveResult('example','','attempt','result'),0);
+    assert.equal(await db.saveResult('example','new-revision','new-attempt','new-result'),1);
+    assert.deepEqual(await db.entries('history:example'),[['new-attempt','new-result']]);
+  }finally{
+    for(const [key,value] of Object.entries(old)){if(value===undefined)delete process.env[key];else process.env[key]=value;}
+    for(const file of [join(dir,'.local-accounts.json'),join(dir,'.local-accounts.json.tmp'),path])await unlink(file).catch(error=>{if(error.code!=='ENOENT')throw error;});
+    await rmdir(moduleDir);await rmdir(dir);
+  }
 });

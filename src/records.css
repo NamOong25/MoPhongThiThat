@@ -124,6 +124,13 @@ dialog:has(.result-question-detail) { max-width: min(760px, calc(100vw - 28px));
 .user-list td:last-child, .user-list th:last-child { text-align: right; }
 .user-list .access-actions { justify-content: end; }
 .user-list .button { min-width: 120px; }
+.user-list .button.delete-user { min-width: 70px; color: var(--danger); background: var(--danger-dim); border-color: var(--danger-line); }
+.user-list .button.delete-user:hover { background: #f4d7d3; border-color: var(--danger); }
+.button.primary.confirm-delete { background: var(--danger); color: #fffdf7; }
+.button.primary.confirm-delete:hover { background: #8b2531; }
+.admin-panel > .access-message { color: var(--danger); }
+.admin-panel > .access-success { color: var(--success); }
+.delete-warning { margin-top: 12px; color: var(--danger); font-size: 14px; overflow-wrap: anywhere; }
 @media (max-width: 970px) {
   .result-grid-columns { grid-template-columns: minmax(0, 1fr); }
   .result-summary { gap: 10px; }

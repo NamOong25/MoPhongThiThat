@@ -3,8 +3,8 @@ let memory = { active: null, history: [] };
 let cachedValue;
 export let storageAvailable = true;
 
-export function useUserStore(username) {
-  storageKey = `toeic-phong-thi:v2:${username ?? 'anonymous'}`;
+export function useUserStore(username, revision = '') {
+  storageKey = `toeic-phong-thi:v2:${username ?? 'anonymous'}${revision ? ':' + revision : ''}`;
   memory = { active: null, history: [] };
   cachedValue = undefined;
   return readStore();
@@ -47,10 +47,10 @@ export function newAttempt(exam, candidate, now = Date.now()) {
   };
 }
 
-export async function reserveExam(username) {
+export async function reserveExam(username, revision = '') {
   if (!navigator.locks) return () => {};
   return new Promise((resolve, reject) => {
-    navigator.locks.request(`toeic-phong-thi:exam:${username}`, { ifAvailable: true }, (lock) => {
+    navigator.locks.request(`toeic-phong-thi:exam:${username}${revision ? ':' + revision : ''}`, { ifAvailable: true }, (lock) => {
       if (!lock) return resolve(null);
       return new Promise((release) => resolve(release));
     }).catch(reject);

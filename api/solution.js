@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { accountData } from '../server/account-data.js';
-import { readSession } from './access.js';
+import { readSession, validUserSession } from './access.js';
 
 const parts = new Set(['listening', 'part5', 'part6', 'part7']);
 export default async function solution(request, response) {
@@ -22,6 +22,7 @@ export default async function solution(request, response) {
     const part = url.searchParams.get('part');
     if (!/^[a-f0-9-]{36}$/i.test(attempt || '') || !parts.has(part)) return fail(400, 'Yêu cầu không hợp lệ.');
     const data = accountData();
+    if (!await validUserSession(data, session)) return fail(401, 'Tài khoản không còn hợp lệ. Hãy đăng nhập lại.');
     if (await data.get('users', session.username) !== 'allowed') return fail(403, 'Bạn chưa có quyền xem lời giải.');
     const record = await data.get(`history:${session.username}`, attempt);
     if (!record) return fail(404, 'Chưa có bài thi đã nộp hoặc bài thi chưa đồng bộ.');

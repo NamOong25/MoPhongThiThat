@@ -72,7 +72,7 @@ const resultLabels = { restarted: 'Bài dở', timeout: 'Hết giờ', interrupt
 export function adminScreen({ users, selected, history, message }) {
   return `<header class="topbar"><div class="header-inner">${brand(false)}${identity('admin')}</div></header>
     <main class="container subpage admin-page" data-scene="admin">
-    <div class="section-heading"><div class="eyebrow">${icon('shield')}Quản trị viên</div><h1>Quản lý người dùng</h1><p>Cấp quyền làm bài và xem lịch sử thi.</p></div>
+    <div class="section-heading"><div class="eyebrow">${icon('shield')}Quản trị viên</div><h1>Quản lý người dùng</h1><p>Cấp quyền, xóa tài khoản và xem lịch sử thi.</p></div>
     <section class="admin-summary" aria-label="Thống kê tài khoản">
       <div class="panel admin-metric"><span>${icon('users', 19)}Tổng tài khoản</span><strong>${users.length}</strong></div>
       <div class="panel admin-metric"><span>${icon('check', 19)}Đã cấp quyền</span><strong>${users.filter(user => user.access === 'allowed').length}</strong></div>
@@ -82,11 +82,12 @@ export function adminScreen({ users, selected, history, message }) {
       <form id="allow-form" class="admin-add"><label class="visually-hidden" for="new-user">Username</label>
         <div class="input-shell">${icon('user')}<input id="new-user" name="username" placeholder="Nhập username" required maxlength="30" autocapitalize="none" spellcheck="false"></div>
         <button type="submit" class="button primary">${icon('add', 18)}Thêm và cấp quyền</button></form>
-      <p role="status" class="access-message">${escape(message)}</p>
+      <p role="status" class="access-message${message?.startsWith('Đã ') ? ' access-success' : ''}">${escape(message)}</p>
       ${users.length ? `<div class="table-scroll user-list"><table><thead><tr><th>Username</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>
         ${users.map(({ username, access }) => `<tr><td><span class="user-label"><span class="avatar" aria-hidden="true">${escape(username[0]?.toUpperCase())}</span><strong>${escape(username)}</strong></span></td><td><span class="tag ${access === 'allowed' ? 'tag-success' : access === 'blocked' ? 'tag-wrong' : 'tag-wait'}">${accessLabels[access]}</span></td>
           <td><div class="access-actions"><button class="button secondary compact" data-action="access-toggle" data-id="${escape(username)}" data-allowed="${access !== 'allowed'}">${access === 'allowed' ? 'Thu hồi quyền' : 'Cấp quyền'}</button>
-          <button class="button secondary compact" data-action="access-history" data-id="${escape(username)}" aria-pressed="${selected === username}">${icon('history', 16)}Xem lịch sử</button></div></td></tr>`).join('')}
+          <button class="button secondary compact" data-action="access-history" data-id="${escape(username)}" aria-pressed="${selected === username}">${icon('history', 16)}Xem lịch sử</button>
+          <button class="button secondary compact delete-user" data-action="access-delete" data-id="${escape(username)}" aria-label="Xóa username ${escape(username)}">${icon('trash', 16)}Xóa</button></div></td></tr>`).join('')}
       </tbody></table></div>` : '<p>Chưa có username nào. Bạn có thể thêm username hoặc chờ người dùng đăng nhập.</p>'}
       <button class="button secondary compact" data-action="refresh-access">${icon('refresh', 16)}Làm mới danh sách</button>
     </section>

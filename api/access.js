@@ -130,16 +130,31 @@ export function readSession(request, secret) {
   return verify(token, 'session', secret);
 }
 
+// Accounts created before this feature use an empty revision. Deleting a username
+// permanently invalidates its old signed sessions and attempt tickets.
+export async function validUserSession(data, session) {
+  if (session?.role !== 'user') return false;
+  const [access, revision] = await Promise.all([
+    data.get('users', session.username), data.get('revisions', session.username),
+  ]);
+  return Boolean(access) && (revision ?? '') === (session.revision ?? '');
+}
+
 async function dispatch(body, request, response, secret, data) {
   const { action } = body;
-  const session = readSession(request, secret);
+  let session = readSession(request, secret);
   const allowed = async (name) => await data.get('users', name) === 'allowed';
   const account = async (claims) => claims ? {
     username: claims.username,
     role: claims.role,
     allowed: claims.role === 'admin' || await allowed(claims.username),
+    ...(claims.role === 'user' ? { revision: claims.revision ?? '' } : {}),
   } : null;
 
+  if (session?.role === 'user' && !['login', 'admin-login', 'logout'].includes(action) && !await validUserSession(data, session)) {
+    setSession(response, '', 0);
+    session = null;
+  }
   if (action === 'status') return { account: await account(session) };
   if (action === 'logout') {
     setSession(response, '', 0);
@@ -158,17 +173,22 @@ async function dispatch(body, request, response, secret, data) {
       await data.set('users', name, 'pending', true);
     }
     const seconds = isAdmin ? day / 3 : day * 30;
-    const claims = { type: 'session', username: name, role: isAdmin ? 'admin' : 'user', expires: Date.now() + seconds * 1000 };
+    const claims = { type: 'session', username: name, role: isAdmin ? 'admin' : 'user', expires: Date.now() + seconds * 1000,
+      ...(!isAdmin ? { revision: await data.get('revisions', name) ?? '' } : {}) };
     setSession(response, sign(claims, secret), seconds);
     return { account: await account(claims) };
   }
   if (!session) throw new RequestError(401, 'Bạn cần đăng nhập lại.');
-  if (action === 'users' || action === 'set-access' || action === 'user-history') {
+  if (action === 'users' || action === 'set-access' || action === 'user-history' || action === 'delete-user') {
     if (session.role !== 'admin') throw new RequestError(403, 'Mục này dành cho admin.');
     if (action === 'user-history') return { history: await history(data, userName(body.username)) };
     if (action === 'set-access') {
       if (typeof body.allowed !== 'boolean') throw new RequestError(400, 'Quyền làm bài không hợp lệ.');
       await data.set('users', userName(body.username), body.allowed ? 'allowed' : 'blocked');
+    }
+    if (action === 'delete-user') {
+      const name = userName(body.username);
+      if (!await data.deleteUser(name, randomUUID())) throw new RequestError(404, 'Username này không còn trong danh sách.');
     }
     const users = (await data.entries('users')).map(([username, access]) => ({ username, access }));
     users.sort((a, b) => a.username.localeCompare(b.username));
@@ -182,12 +202,12 @@ async function dispatch(body, request, response, secret, data) {
     if (exam.archived) throw new RequestError(404, 'Đề thi này đã ngừng mở lượt mới.');
     const startedAt = Date.now();
     const id = randomUUID();
-    const ticket = sign({ type: 'attempt', username: session.username, id, examId: exam.id, startedAt, expires: startedAt + day * 1000 * 30 }, secret);
+    const ticket = sign({ type: 'attempt', username: session.username, revision: session.revision ?? '', id, examId: exam.id, startedAt, expires: startedAt + day * 1000 * 30 }, secret);
     return { id, startedAt, ticket };
   }
   if (action === 'finish') {
     const ticket = verify(body.ticket, 'attempt', secret);
-    if (!ticket || ticket.username !== session.username) throw new RequestError(403, 'Phiên làm bài không hợp lệ.');
+    if (!ticket || ticket.username !== session.username || (ticket.revision ?? '') !== (session.revision ?? '')) throw new RequestError(403, 'Phiên làm bài không hợp lệ.');
     const exam = await examById(ticket.examId);
     const answers = {};
     for (const { id, options } of exam.listeningQuestions.concat(exam.readingQuestions)) {
@@ -199,7 +219,9 @@ async function dispatch(body, request, response, secret, data) {
     const active = { id: ticket.id, examId: exam.id, title: exam.title, candidate: session.username, startedAt: ticket.startedAt, answers };
     const [result] = finishAttempt({ active, history: [] }, exam, endedAt, reason).history;
     result.questions = result.questions.map(({ id, part, correct, selected }) => ({ id, part, correct, selected }));
-    await data.set(historyKey(session.username), ticket.id, JSON.stringify(result), true);
+    if (!await data.saveResult(session.username, session.revision ?? '', ticket.id, JSON.stringify(result))) {
+      throw new RequestError(401, 'Tài khoản không còn hợp lệ. Hãy đăng nhập lại.');
+    }
     return { saved: true };
   }
   throw new RequestError(400, 'Thao tác không hợp lệ.');
