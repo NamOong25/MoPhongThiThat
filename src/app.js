@@ -876,7 +876,7 @@ app.addEventListener('input', changeVolume);
 app.addEventListener('input', ({target}) => { if (view === 'practice' && target.matches('[data-practice-input]')) practice.input(target); });
 dialog.addEventListener('input', changeVolume);
 app.addEventListener('change', ({ target }) => {
-  if (view === 'practice' && target.matches('[data-practice-test],[data-practice-wrong]')) return practice.change(target);
+  if (view === 'practice' && target.matches('[data-practice-year],[data-practice-test],[data-practice-wrong]')) return practice.change(target);
   if (target.dataset.action === 'toggle-review') {
     readingReview = target.checked;
     render({ preserveFocus: true });

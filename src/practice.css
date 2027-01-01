@@ -54,3 +54,6 @@
 @media(max-width:1000px) { .header-inner{gap:14px}.header-inner nav{gap:8px}.header-inner nav .nav-tab{gap:5px;padding-inline:4px}.practice-workspace{grid-template-columns:240px minmax(0,1fr)}.practice-part{padding:12px;gap:8px}.practice-part .section-icon{width:34px;height:34px} }
 @media(max-width:760px) { .practice-parts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.practice-workspace{grid-template-columns:minmax(0,1fr)}.practice-navigator{position:static;padding:14px}.practice-group-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.practice-lesson{padding:14px}.practice-title{margin-bottom:18px}.practice-select{width:100%}.practice-page{padding-block:20px 32px}.header-inner nav .nav-tab{padding-inline:7px;font-size:13px}.header-inner nav{gap:8px} }
 @media(max-width:390px) { .practice-group-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.practice-line{padding:12px}.practice-line-actions .button{font-size:12px;padding-inline:8px}.practice-feedback{flex-basis:100%}.practice-part small{font-size:11px} }
+.practice-filters { display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; }
+.practice-filters .practice-select { min-width:152px; }
+@media(max-width:760px) { .practice-filters { width:100%; flex-wrap:nowrap; }.practice-filters .practice-select { flex:1; min-width:0; width:auto; } }

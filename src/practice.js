@@ -11,11 +11,11 @@ export function checkDictation(input, expected) {
 }
 
 export function createListeningPractice({ render }) {
-  let owner, test = 1, part = 1, groupId = 1, groups = [], loading = false, error = '', generation = 0;
+  let owner, year = 2027, test = 1, part = 1, groupId = 1, groups = [], loading = false, error = '', generation = 0;
   let saved = {}, revealed = new Set(), onlyWrong = false;
   let audio, playing, frame, timeListener, playbackGeneration = 0;
   const storageKey = () => `toeic-listening-practice:v1:${owner}`;
-  const key = line => `${test}:${line.id}`;
+  const key = line => year === 2022 ? `${test}:${line.id}` : `${year}:${test}:${line.id}`;
   const state = line => saved[key(line)] || {};
   const status = line => state(line).status || 'blank';
   const save = () => { try { localStorage.setItem(storageKey(), JSON.stringify(saved)); } catch {} };
@@ -31,20 +31,21 @@ export function createListeningPractice({ render }) {
     stop();
     const next = `${account?.username ?? 'anonymous'}:${account?.revision ?? ''}`;
     if (owner === next) return;
-    owner = next; test = 1; part = 1; groupId = 1; groups = []; revealed.clear(); onlyWrong = false; error = '';
+    owner = next; year = 2027; test = 1; part = 1; groupId = 1; groups = []; revealed.clear(); onlyWrong = false; error = '';
     ++generation; loading = false;
     try { saved = JSON.parse(localStorage.getItem(storageKey()) || '{}') || {}; } catch { saved = {}; }
   }
-  async function load(number = test) {
+  async function load(number = test, edition = year) {
     stop();
-    test = number; groups = []; groupId = [1,7,32,71][part-1]; loading = true; error = ''; revealed.clear(); onlyWrong = false;
+    if (![2022, 2027].includes(edition) || !Number.isInteger(number) || number < 1 || number > 10) return;
+    year = edition; test = number; groups = []; groupId = [1,7,32,71][part-1]; loading = true; error = ''; revealed.clear(); onlyWrong = false;
     const nonce = ++generation;
     render();
     try {
-      const response = await fetch(`/listening/ets-2022/test-${number}.json`);
+      const response = await fetch(`/listening/ets-${edition}/test-${number}.json`);
       if (!response.ok) throw new Error('Chưa tải được dữ liệu ôn Listening.');
       const data = await response.json();
-      if (data.test !== number || !Array.isArray(data.groups) || !data.groups.length) throw new Error('Dữ liệu ôn Listening không hợp lệ.');
+      if (data.test !== number || (data.year ?? 2022) !== edition || !Array.isArray(data.groups) || !data.groups.length) throw new Error('Dữ liệu ôn Listening không hợp lệ.');
       if (nonce !== generation) return;
       groups = data.groups;
     } catch (e) { if (nonce === generation) error = e.message; }
@@ -67,7 +68,7 @@ export function createListeningPractice({ render }) {
     const wasPlaying = playing === id;
     stop();
     if (wasPlaying) { paintPlayback(); return; }
-    const url = `/local-exam/test-${test}.mp3`;
+    const url = year === 2027 ? `/ets-2027/test-${test}/listening.mp3` : `/local-exam/test-${test}.mp3`;
     if (!audio || new URL(audio.src, location.href).pathname !== url) { audio = new Audio(url); audio.preload = 'metadata'; }
     const nonce = ++playbackGeneration, player = audio;
     playing = id; paintPlayback();
@@ -90,7 +91,7 @@ export function createListeningPractice({ render }) {
     const all = progress(partGroups.flatMap(g => g.lines)), total = all.correct + all.wrong + all.blank;
     const shown = group?.lines.filter(l => !onlyWrong || status(l) === 'wrong') ?? [];
     return `${header(account,'practice')}<main class="container practice-page" data-scene="practice">
-      <section class="practice-title"><div><div class="eyebrow">${icon('headphones',20)} Luyện nghe · ETS 2022</div><h1>Ôn Listening</h1><p>Nghe từng câu, chép lại nội dung và kiểm tra đáp án.</p></div><div class="practice-select"><label for="practice-test">Bộ đề</label><select id="practice-test" data-practice-test>${Array.from({length:10},(_,i)=>`<option value="${i+1}" ${test===i+1?'selected':''}>ETS 2022 · Test ${i+1}</option>`).join('')}</select></div></section>
+      <section class="practice-title"><div><div class="eyebrow">${icon('headphones',20)} Luyện nghe · ETS ${year}</div><h1>Ôn Listening</h1><p>Nghe từng câu, chép lại nội dung và kiểm tra đáp án.</p></div><div class="practice-filters"><div class="practice-select"><label for="practice-year">Bộ đề</label><select id="practice-year" data-practice-year>${[2027,2022].map(y=>`<option value="${y}" ${year===y?'selected':''}>ETS ${y}</option>`).join('')}</select></div><div class="practice-select"><label for="practice-test">Đề luyện</label><select id="practice-test" data-practice-test>${Array.from({length:10},(_,i)=>`<option value="${i+1}" ${test===i+1?'selected':''}>Test ${i+1}</option>`).join('')}</select></div></div></section>
       <div class="practice-parts" aria-label="Chọn Part">${partNames.map((name,i)=>`<button class="panel practice-part" data-action="practice-part" data-id="${i+1}" aria-pressed="${part===i+1}"><span class="section-icon">${icon(i===0?'image':i===1?'signal':i===2?'users':'headphones',22)}</span><span><strong>Part ${i+1}</strong><small>${name}</small></span></button>`).join('')}</div>
       ${error ? `<p class="notice" role="status">${escape(error)} ${!groups.length?'<button data-action="practice-retry" class="button secondary compact">Thử lại</button>':''}</p>` : ''}
       ${loading ? '<section class="panel empty-state" role="status">Đang tải nội dung luyện nghe…</section>' : groups.length ? `<div class="practice-workspace"><aside class="panel practice-navigator"><div class="practice-nav-heading"><h2>Part ${part}</h2><span class="count">${partGroups.length} nhóm</span></div><div class="practice-progress"><span><strong>${all.correct}</strong>/${total} câu đúng</span><span>${all.wrong} sai</span></div><div class="practice-progress-track"><i style="width:${total?all.correct/total*100:0}%"></i></div><div class="practice-group-grid">${partGroups.map(g=>{const counts=progress(g.lines);return `<button class="practice-group ${counts.wrong?'has-errors':''}" data-action="practice-group" data-id="${g.q}" aria-pressed="${g.q===groupId}"><span>${g.q===g.last?g.q:`${g.q}–${g.last}`}</span><small>${counts.correct}/${g.lines.length}</small></button>`}).join('')}</div></aside>
@@ -116,7 +117,7 @@ export function createListeningPractice({ render }) {
       case 'practice-check': { const line=lineFor(id);if(!line||!line.text)return; const value=state(line).input||'';saved[key(line)]={input:value,status:checkDictation(value,line.text)};save();render();paintPlayback();break; }
     }
   }
-  function change(target) { if(target.matches('[data-practice-test]')) return load(Number(target.value));if(target.matches('[data-practice-wrong]')){onlyWrong=target.checked;render();paintPlayback();} }
+  function change(target) { if(target.matches('[data-practice-year]')) return load(1, Number(target.value));if(target.matches('[data-practice-test]')) return load(Number(target.value));if(target.matches('[data-practice-wrong]')){onlyWrong=target.checked;render();paintPlayback();} }
   return { reset, load, screen, stop, action, input, change, ensure: () => !groups.length&&!loading&&!error ? load() : undefined };
 }
 
