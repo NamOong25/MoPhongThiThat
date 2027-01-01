@@ -15,15 +15,20 @@ for(let t=1;t<=10;t++)test('Listening practice ETS 2022 Test '+t+' covers each l
  const data=JSON.parse(await readFile(new URL('../public/listening/ets-2022/test-'+t+'.json',import.meta.url),'utf8'));
  const timing=listeningTiming['ets-2022-test-'+t];
  assert.equal(data.test,t);
+ assert.equal(data.timingVersion,2);
  assert.equal(data.groups.length,54);
  assert.deepEqual(data.groups.map(g=>[g.q,g.start,g.end]),timing.windows);
  assert.deepEqual([1,2,3,4].map(p=>data.groups.filter(g=>g.part===p).length),[6,25,13,10]);
  const ids=new Set();
  for(const group of data.groups){
   assert.ok(group.lines.length>=4);
+  let previous=group.start;
   for(const line of group.lines){
    assert.ok(!ids.has(line.id));ids.add(line.id);
    assert.ok(line.start>=group.start&&line.end<=group.end&&line.start<line.end);
+   assert.ok(line.start>=previous-.001,`Test ${t}, ${line.id}: starts must be ordered`);
+   assert.ok(line.end-line.start>=.30,`Test ${t}, ${line.id}: clip too short`);
+   previous=line.start;
    assert.ok(line.text===null||typeof line.text==='string'&&line.text.trim().length>0);
   }
  }
