@@ -873,6 +873,7 @@ function changeVolume({ target }) {
   try { localStorage.setItem('toeic-studio-volume', String(volume)); } catch {}
 }
 app.addEventListener('input', changeVolume);
+app.addEventListener('keydown', event => { if (view === 'practice') practice.keydown(event); });
 app.addEventListener('input', ({target}) => { if (view === 'practice' && target.matches('[data-practice-input]')) practice.input(target); });
 dialog.addEventListener('input', changeVolume);
 app.addEventListener('change', ({ target }) => {
