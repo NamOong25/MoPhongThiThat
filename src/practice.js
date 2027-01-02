@@ -17,9 +17,14 @@ export function createListeningPractice({ render }) {
   const clipPlayer = createClipPlayer();
   let mode = 'gaps';
   let saved = {}, revealed = new Set(), onlyWrong = false;
-  let audio, playing, frame, timeListener, playbackRequest, playbackGeneration = 0;
+  let playing, playbackRequest, playbackGeneration = 0;
   const storageKey = () => `toeic-listening-practice:${mode === 'gaps' ? 'gaps-v1' : 'v1'}:${owner}`;
-  const key = line => year === 2022 ? `${test}:${line.id}` : `${year}:${test}:${line.id}`;
+  const key = line => {
+    const id = year === 2022 ? `${test}:${line.id}` : `${year}:${test}:${line.id}`;
+    // A revised sentence can change which words are blank. Keep old marks
+    // separate from the new blanks without losing unrelated practice history.
+    return mode === 'gaps' && line.gapVersion ? `${id}:v${line.gapVersion}` : id;
+  };
   const state = line => {
     const current = saved[key(line)] || {};
     if (mode !== 'dictation' || !line.joinedId || current.joined) return current;
@@ -38,10 +43,6 @@ export function createListeningPractice({ render }) {
     playbackRequest?.abort();
     clipPlayer.stop();
     playbackRequest = undefined;
-    cancelAnimationFrame(frame);
-    if (audio && timeListener) audio.removeEventListener('timeupdate', timeListener);
-    timeListener = undefined;
-    audio?.pause();
     playing = undefined;
   }
   function reset(account) {
@@ -89,29 +90,6 @@ export function createListeningPractice({ render }) {
       button.innerHTML = `${icon(active ? 'pause' : 'play', 17)}${active ? 'Dừng' : button.dataset.action === 'practice-play-group' ? 'Nghe cả nhóm' : button.dataset.action === 'practice-play-expanded' ? 'Nghe rộng' : 'Play'}`;
     });
   }
-  // A new MP3 (or an unbuffered range) can still be seeking when Play is
-  // pressed. Wait for the exact requested position before starting audio.
-  function waitForMedia(player, event, signal, ready) {
-    if (signal.aborted) return Promise.reject(new Error('Playback cancelled'));
-    if (player.error) return Promise.reject(player.error);
-    if (ready()) return Promise.resolve();
-    return new Promise((resolve, reject) => {
-      const clear = () => {
-        clearTimeout(timer);
-        player.removeEventListener(event, onReady);
-        player.removeEventListener('error', onError);
-        signal.removeEventListener('abort', onAbort);
-      };
-      const onReady = () => { if (ready()) { clear(); resolve(); } };
-      const onError = () => { clear(); reject(player.error || new Error('Audio unavailable')); };
-      const onAbort = () => { clear(); reject(new Error('Playback cancelled')); };
-      const timer = setTimeout(() => { clear(); reject(new Error('Audio seek timed out')); }, 20000);
-      player.addEventListener(event, onReady);
-      player.addEventListener('error', onError);
-      signal.addEventListener('abort', onAbort, { once: true });
-      onReady();
-    });
-  }
   async function play(clip, id) {
     if (!clip || !Number.isFinite(clip.start) || clip.end <= clip.start) return;
     const wasPlaying = playing === id;
@@ -122,30 +100,9 @@ export function createListeningPractice({ render }) {
     playbackRequest = request;
     playing = id; paintPlayback();
     try {
-      if (year === 2022) {
-        await clipPlayer.play(test, selectedGroup(), clip, request.signal, () => {
-          if (nonce === playbackGeneration) { stop(); paintPlayback(); }
-        });
-        return;
-      }
-      const url = `/ets-2027/test-${test}/listening.mp3`;
-      if (!audio || new URL(audio.src, location.href).pathname !== url) { audio = new Audio(url); audio.preload = 'metadata'; }
-      const player = audio;
-      await waitForMedia(player, 'loadedmetadata', request.signal, () => player.readyState >= 1);
-      if (nonce !== playbackGeneration) return;
-      player.currentTime = clip.start;
-      await waitForMedia(player, 'seeked', request.signal, () => !player.seeking);
-      if (nonce !== playbackGeneration) return;
-      await player.play();
-      if (nonce !== playbackGeneration) return;
-      const monitor = () => {
-        if (nonce !== playbackGeneration) return;
-        if (player.currentTime >= clip.end || player.ended || player.error) { stop(); paintPlayback(); return; }
-        frame = requestAnimationFrame(monitor);
-      };
-      timeListener = () => { if (player.currentTime >= clip.end) { stop(); paintPlayback(); } };
-      player.addEventListener('timeupdate', timeListener);
-      monitor();
+      await clipPlayer.play(year, test, selectedGroup(), clip, request.signal, () => {
+        if (nonce === playbackGeneration) { stop(); paintPlayback(); }
+      });
     } catch { if (nonce === playbackGeneration) { stop(); error = 'Không phát được audio. Vui lòng thử lại.'; render(); } }
   }
 

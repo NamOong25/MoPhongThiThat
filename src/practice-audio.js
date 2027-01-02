@@ -1,12 +1,23 @@
-// These ETS 2022 files use *unpadded* MPEG-1 Layer III frames. Seeking
+// Both ETS editions use *unpadded* MPEG-1 Layer III frames. Seeking
 // by nominal bitrate loses over six seconds at the end of a full test.
-// scripts/test-listening.mjs checks the layout against all ten originals.
+// scripts/test-listening.mjs checks the layout against all twenty originals.
 const frameBytes = 417;
-const headerBytes = 69610;
 const frameSeconds = 1152 / 44100;
-const counts = [106009,105993,105985,105598,105993,105830,106128,105949,105497,105814];
+const tracks = {
+  2022: {
+    headerBytes: 69610,
+    counts: [106009,105993,105985,105598,105993,105830,106128,105949,105497,105814],
+    url: test => `/local-exam/test-${test}.mp3`,
+  },
+  2027: {
+    headerBytes: 126322,
+    counts: [105851,104303,104596,104322,103659,103610,105113,105712,104030,103835],
+    url: test => `/ets-2027/test-${test}/listening.mp3`,
+  },
+};
 
-export function frameRange(test, group) {
+export function frameRange(year, test, group) {
+  const { headerBytes, counts } = tracks[year];
   // Include previous frames for the MP3 bit reservoir and decoder warm-up.
   const first = Math.max(0, Math.floor(group.start / frameSeconds) - 16);
   const limit = Math.min(counts[test - 1], Math.ceil(group.end / frameSeconds) + 4);
@@ -18,9 +29,9 @@ export function frameRange(test, group) {
   };
 }
 
-export async function decodeGroup(context, test, group, signal) {
-  const { start, end, origin, duration } = frameRange(test, group);
-  const response = await fetch(`/local-exam/test-${test}.mp3`, {
+export async function decodeGroup(context, year, test, group, signal) {
+  const { start, end, origin, duration } = frameRange(year, test, group);
+  const response = await fetch(tracks[year].url(test), {
     headers: { Range: `bytes=${start}-${end}` }, signal
   });
   const range = response.headers.get('Content-Range');
@@ -48,13 +59,13 @@ export function createClipPlayer() {
     active.gain.disconnect();
     active = undefined;
   }
-  async function play(test, group, clip, signal, onEnd) {
+  async function play(year, test, group, clip, signal, onEnd) {
     context ??= new AudioContext();
     await context.resume();
     if (signal.aborted) return;
-    const key = test + ':' + group.q;
+    const key = `${year}:${test}:${group.q}`;
     if (cached?.key !== key) {
-      const decoded = await decodeGroup(context, test, group, signal);
+      const decoded = await decodeGroup(context, year, test, group, signal);
       if (signal.aborted) return;
       cached = { key, ...decoded };
     }
